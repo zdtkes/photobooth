@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>時光照相館 PhotoBooth</title>
+  <!-- 完整正確的 QRCode 套件網址 -->
+  <script src="https://cloudflare.com"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; padding: 0;
+      background-color: #1a1a2e; color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; overflow: hidden;
+    }
+    h1 { margin: 8px 0; font-size: 24px; letter-spacing: 2px; }
+    
+    /* 主畫面容器 (3:4 直式比例) */
+    .booth-container {
+      position: relative;
+      width: 88vw; max-width: 460px;
+      aspect-ratio: 3 / 4;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    video, #frameOverlay, #resultImage {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    /* 前置鏡頭左右鏡像翻轉 */
+    video { transform: scaleX(-1); }
+    #frameOverlay { pointer-events: none; z-index: 2; }
+    #resultImage { z-index: 3; display: none; }
+
+    /* 倒數計時大字 */
+    #countdown {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 120px; font-weight: bold;
+      color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      z-index: 4; display: none;
+    }
+
+    /* 外框選擇列 */
+    .frame-selector {
+      display: flex; gap: 10px; margin-top: 12px;
+      padding: 5px 15px; max-width: 100vw; overflow-x: auto;
+    }
+    .frame-btn {
+      width: 60px; height: 80px;
+      border: 3px solid transparent; border-radius: 10px;
+      background: #2e2e4e; cursor: pointer;
+      overflow: hidden; flex-shrink: 0; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: #ccc; text-align: center;
+    }
+    .frame-btn.active { border-color: #ff6b6b; transform: scale(1.08); }
+    .frame-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* 控制按鈕 */
+    .controls { margin-top: 12px; display: flex; gap: 15px; }
+    button {
+      padding: 14px 32px; font-size: 18px; font-weight: bold;
+      border: none; border-radius: 50px; cursor: pointer;
+      background: #ff6b6b; color: white;
+      box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+    }
+    button:disabled { background: #666; box-shadow: none; }
+    button.secondary { background: #4ecdc4; box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4); }
+
+    /* QR Code 彈出視窗 */
+    #qrModal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85); z-index: 10;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .qr-box {
+      background: #fff; color: #333; padding: 25px;
+      border-radius: 20px; text-align: center; max-width: 320px;
+    }
+    #qrcode { margin: 15px auto; display: flex; justify-content: center; }
+    #statusText { margin-top: 10px; font-size: 15px; color: #ffdd59; }
+  </style>
+</head>
+<body>
+
+  <h1>✨ 時光照相館 ✨</h1>
+
+  <div class="booth-container">
+    <video id="video" autoplay playsinline></video>
+    <img id="frameOverlay" crossorigin="anonymous" src="">
+    <img id="resultImage" src="">
+    <div id="countdown">3</div>
+  </div>
+
+  <div id="statusText">請選擇喜歡的外框並按下拍照</div>
+
+  <div class="frame-selector" id="frameSelector"></div>
+
+  <div class="controls">
+    <button id="snapBtn" onclick="startCountdown()">📸 開始拍照</button>
+    <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none;">🔄 重拍一張</button>
+    <button id="qrBtn" onclick="openQrModal()" style="display:none;">📱 掃碼下載</button>
+  </div>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <div id="qrModal">
+    <div class="qr-box">
+      <h2 style="margin-top:0;">掃描 QR Code 下載</h2>
+      <p style="font-size:14px; color:#666;">開啟網頁後長按圖片即可儲存至手機</p>
+      <div id="qrcode"></div>
+      <button onclick="closeQrModal()" style="width:100%; margin-top:10px;">關閉視窗</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 已幫你填好專屬 Cloudinary 設定！
+    // ==========================================
+    const CLOUD_NAME = "dipodk5c"; 
+    const UPLOAD_PRESET = "photobooth";
+
+    // ==========================================
+    // 2. 外框清單設定（預設 8 款，請把透明 PNG 放同資料夾並依序命名）
+    // 如果資料夾裡還沒放圖片，程式會自動顯示預設測試框讓你先測試拍照！
+    // ==========================================
+    const FRAMES = [
+      { name: "樣式 1", url: "./frame1.png" },
+      { name: "樣式 2", url: "./frame2.png" },
+      { name: "樣式 3", url: "./frame3.png" },
+      { name: "樣式 4", url: "./frame4.png" },
+      { name: "樣式 5", url: "./frame5.png" },
+      { name: "樣式 6", url: "./frame6.png" },
+      { name: "樣式 7", url: "./frame7.png" },
+      { name: "樣式 8", url: "./frame8.png" }
+    ];
+
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const frameOverlay = document.getElementById('frameOverlay');
+    const resultImage = document.getElementById('resultImage');
+    const countdownEl = document.getElementById('countdown');
+    const statusText = document.getElementById('statusText');
+    let uploadedPhotoUrl = "";
+
+    // 產生內建預設測試框（防止還沒放圖檔時出現破圖）
+    function createFallbackFrame(title) {
+      const c = document.createElement('canvas');
+      c.width = 900; c.height = 1200;
+      const ctx = c.getContext('2d');
+      ctx.strokeStyle = '#ff6b6b';
+      ctx.lineWidth = 40;
+      ctx.strokeRect(20, 20, 860, 1160);
+      ctx.fillStyle = 'rgba(255, 107, 107, 0.85)';
+      ctx.fillRect(0, 1060, 900, 140);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`時光照相館 - ${title}`, 450, 1145);
+      return c.toDataURL('image/png');
+    }
+
+    // 初始化外框選擇器
+    const selectorContainer = document.getElementById('frameSelector');
+    FRAMES.forEach((frame, index) => {
+      const btn = document.createElement('div');
+      btn.className = 'frame-btn' + (index === 0 ? ' active' : '');
+      const img = document.createElement('img');
+      img.src = frame.url;
+      img.alt = frame.name;
+      // 若找不到圖片檔案，自動替換成測試外框
+      img.onerror = () => {
+        const fallback = createFallbackFrame(frame.name);
+        img.src = fallback;
+        if (index === 0) frameOverlay.src = fallback;
+      };
+      btn.appendChild(img);
+      btn.onclick = () => {
+        document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        frameOverlay.src = img.src;
+      };
+      selectorContainer.appendChild(btn);
+    });
+    frameOverlay.src = FRAMES[0].url;
+
+    // 啟動平板前置鏡頭
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        video.srcObject = stream;
+      } catch (err) {
+        alert("無法開啟相機！請確認網址為 HTTPS，並允許瀏覽器使用相機權限。");
+      }
+    }
+
+    // 倒數 3 秒拍照
+    function startCountdown() {
+      document.getElementById('snapBtn').disabled = true;
+      let count = 3;
+      countdownEl.style.display = 'block';
+      countdownEl.innerText = count;
+
+      const timer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          countdownEl.innerText = count;
+        } else {
+          clearInterval(timer);
+          countdownEl.style.display = 'none';
+          takePhoto();
+        }
+      }, 1000);
+    }
+
+    // 擷取畫面並與外框合成
+    function takePhoto() {
+      const width = 900;
+      const height = 1200;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      // 1. 繪製鏡像翻轉的相機畫面
+      ctx.save();
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
+      const videoRatio = video.videoWidth / video.videoHeight;
+      const targetRatio = width / height;
+      let sx, sy, sWidth, sHeight;
+      if (videoRatio > targetRatio) {
+        sHeight = video.videoHeight;
+        sWidth = sHeight * targetRatio;
+        sx = (video.videoWidth - sWidth) / 2;
+        sy = 0;
+      } else {
+        sWidth = video.videoWidth;
+        sHeight = sWidth / targetRatio;
+        sx = 0;
+        sy = (video.videoHeight - sHeight) / 2;
+      }
+      ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, width, height);
+      ctx.restore();
+
+      // 2. 疊加外框圖層
+      ctx.drawImage(frameOverlay, 0, 0, width, height);
+
+      // 3. 顯示合成結果並自動上傳
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      resultImage.src = dataUrl;
+      resultImage.style.display = 'block';
+      
+      document.getElementById('snapBtn').style.display = 'none';
+      document.getElementById('retakeBtn').style.display = 'inline-block';
+      selectorContainer.style.visibility = 'hidden';
+
+      uploadToCloud(dataUrl);
+    }
+
+    // 上傳至 Cloudinary 並生成 QR Code
+    async function uploadToCloud(base64Data) {
+      statusText.innerText = "⏳ 正在產生專屬 QR Code，請稍候...";
+      const formData = new FormData();
+      formData.append("file", base64Data);
+      formData.append("upload_preset", UPLOAD_PRESET);
+
+      try {
+        const res = await fetch(`https://cloudinary.com{CLOUD_NAME}/image/upload`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (data.secure_url) {
+          uploadedPhotoUrl = data.secure_url;
+          statusText.innerText = "✅ 照片準備完成！請點擊下方按鈕掃碼";
+          document.getElementById('qrBtn').style.display = 'inline-block';
+          generateQR(uploadedPhotoUrl);
+          openQrModal();
+        } else {
