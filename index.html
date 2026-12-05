@@ -103,7 +103,7 @@ for(let i=1;i<=8;i++){const u=makeFrame(i),b=addBtn("樣式 "+i,u,false);if(i===
 
 async function initCamera(){
   statusText.innerText="⏳ 正在請求相機權限...";
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機（請用手機/平板 HTTPS 網頁開啟）";return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機（請用手機/平板加密網頁開啟）";return;}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
     video.srcObject=s;
