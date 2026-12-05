@@ -14,6 +14,7 @@ video,#frameOverlay,#resultImage{position:absolute;top:0;left:0;width:100%;heigh
 video{transform:scaleX(-1)}
 #frameOverlay{pointer-events:none;z-index:2}
 #resultImage{z-index:3;display:none}
+#startCamOverlay{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
 #countdown{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:100px;font-weight:bold;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.8);z-index:4;display:none}
 .bottom-panel{width:100%;display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-bottom:8px}
 #statusText{margin:4px 0;font-size:14px;color:#ffdd59;text-align:center}
@@ -23,7 +24,7 @@ video{transform:scaleX(-1)}
 .frame-btn img{width:100%;height:100%;object-fit:cover}
 .upload-btn{width:52px;height:68px;border:2px dashed #4ecdc4;border-radius:8px;background:rgba(78,205,196,.15);color:#4ecdc4;cursor:pointer;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:bold;text-align:center}
 .controls{margin-top:8px;display:flex;gap:12px}
-button{padding:12px 28px;font-size:16px;font-weight:bold;border:none;border-radius:50px;cursor:pointer;background:#ff6b6b;color:#fff}
+button{padding:12px 26px;font-size:16px;font-weight:bold;border:none;border-radius:50px;cursor:pointer;background:#ff6b6b;color:#fff}
 button:disabled{background:#666}
 button.secondary{background:#4ecdc4}
 #qrModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center}
@@ -38,11 +39,15 @@ button.secondary{background:#4ecdc4}
     <video id="video" autoplay playsinline muted></video>
     <img id="frameOverlay" src="">
     <img id="resultImage" src="">
+    <div id="startCamOverlay">
+      <div style="font-size:15px;color:#ddd">請允許相機權限以開始拍照</div>
+      <button onclick="initCamera()">📷 點擊啟動相機</button>
+    </div>
     <div id="countdown">3</div>
   </div>
 </div>
 <div class="bottom-panel">
-  <div id="statusText">正在啟動相機...</div>
+  <div id="statusText">請點擊畫面中央啟動相機</div>
   <div class="frame-selector" id="frameSelector">
     <input type="file" id="customFrameInput" accept="image/png,image/webp" multiple style="display:none" onchange="handleCustomFrames(event)">
     <div class="upload-btn" onclick="document.getElementById('customFrameInput').click()"><span>＋</span>上傳外框</div>
@@ -64,7 +69,7 @@ button.secondary{background:#4ecdc4}
 </div>
 <script>
 const CLOUD_NAME="dipodk5c",UPLOAD_PRESET="photobooth";
-const video=document.getElementById('video'),canvas=document.getElementById('canvas'),frameOverlay=document.getElementById('frameOverlay'),resultImage=document.getElementById('resultImage'),countdownEl=document.getElementById('countdown'),statusText=document.getElementById('statusText'),selectorContainer=document.getElementById('frameSelector');
+const video=document.getElementById('video'),canvas=document.getElementById('canvas'),frameOverlay=document.getElementById('frameOverlay'),resultImage=document.getElementById('resultImage'),countdownEl=document.getElementById('countdown'),statusText=document.getElementById('statusText'),selectorContainer=document.getElementById('frameSelector'),camOverlay=document.getElementById('startCamOverlay');
 
 function makeFrame(i){
   const c=document.createElement('canvas');c.width=900;c.height=1200;
@@ -97,11 +102,17 @@ function handleCustomFrames(e){
 for(let i=1;i<=8;i++){const u=makeFrame(i),b=addBtn("樣式 "+i,u,false);if(i===1){b.classList.add('active');frameOverlay.src=u;}}
 
 async function initCamera(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機，請確認為安全加密連線";return;}
+  statusText.innerText="⏳ 正在請求相機權限...";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機（請用手機/平板 HTTPS 網頁開啟）";return;}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-    video.srcObject=s;statusText.innerText="請選擇或上傳外框並按下拍照";
-  }catch(err){statusText.innerText="❌ 相機權限被拒絕或找不到鏡頭";alert("請允許瀏覽器使用相機！錯誤："+err.name);}
+    video.srcObject=s;
+    await video.play();
+    camOverlay.style.display="none";
+    statusText.innerText="請選擇或上傳外框並按下拍照";
+  }catch(err){
+    statusText.innerText="❌ 找不到鏡頭或權限被拒（"+err.name+"）";
+  }
 }
 
 function startCountdown(){
@@ -112,16 +123,7 @@ function startCountdown(){
 
 function takePhoto(){
   const w=900,h=1200;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
-  ctx.save();ctx.translate(w,0);ctx.scale(-1,1);
-  const vr=(video.videoWidth||3)/(video.videoHeight||4),tr=w/h;let sx,sy,sw,sh;
-  if(vr>tr){sh=video.videoHeight;sw=sh*tr;sx=(video.videoWidth-sw)/2;sy=0;}
-  if(vr<=tr){sw=video.videoWidth;sh=sw/tr;sx=0;sy=(video.videoHeight-sh)/2;}
-  ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);ctx.restore();
-  ctx.drawImage(frameOverlay,0,0,w,h);
-  const d=canvas.toDataURL('image/jpeg',0.9);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';selectorContainer.style.visibility='hidden';
-  uploadToCloud(d);
-}
-
-async function uploadToCloud(b64){
-  statusText.innerText="⏳ 正在產生專屬 QR Code，請稍候...";
+  if(video.srcObject){
+    ctx.save();ctx.translate(w,0);ctx.scale(-1,1);
+    const vr=(video.videoWidth||3)/(video.videoHeight||4),tr=w/h;let sx,sy,sw,sh;
+    if(vr>tr){sh=video.videoHeight;sw=sh*tr;sx=(video.videoWidth-sw)/2;sy=0;}
