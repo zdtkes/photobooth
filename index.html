@@ -97,7 +97,7 @@ function handleCustomFrames(e){
 for(let i=1;i<=8;i++){const u=makeFrame(i),b=addBtn("樣式 "+i,u,false);if(i===1){b.classList.add('active');frameOverlay.src=u;}}
 
 async function initCamera(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機，請確認網址為 https 開頭";return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機，請確認為安全加密連線";return;}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
     video.srcObject=s;statusText.innerText="請選擇或上傳外框並按下拍照";
