@@ -2,60 +2,203 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>時光照相館 PhotoBooth</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>🏆 閩語闖關頒獎台｜榮譽證書照相館</title>
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
-body{margin:0;padding:10px 0;background:#1a1a2e;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:100dvh;overflow:hidden}
-h1{margin:4px 0;font-size:20px;letter-spacing:2px;flex-shrink:0}
-.booth-wrapper{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;padding:4px 12px}
-.booth-container{position:relative;height:100%;max-width:100%;aspect-ratio:3/4;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 8px 25px rgba(0,0,0,.6)}
-video,#frameOverlay,#resultImage{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
-video{transform:scaleX(-1)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{margin:0;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 0%,rgba(255,217,61,.22),transparent 55%),linear-gradient(165deg,#1b1638 0%,#2c225a 55%,#16102c 100%);color:#fff;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;overflow:hidden}
+.podium-header{text-align:center;flex-shrink:0;padding:2px 12px}
+h1{margin:2px 0;font-size:clamp(18px,3.2vw,26px);letter-spacing:2px;color:#ffd93d;text-shadow:0 2px 10px rgba(255,217,61,.35)}
+.sub-badge{display:inline-block;font-size:clamp(11px,1.8vw,13px);color:#ffeaa7;background:rgba(255,217,61,.14);border:1px solid rgba(255,217,61,.38);padding:3px 12px;border-radius:999px;margin-top:2px}
+.screen{flex:1;width:100%;max-width:960px;min-height:0;display:flex;flex-direction:column;align-items:center}
+#selectScreen{padding:6px 12px 4px;justify-content:space-between}
+#boothScreen{display:none;justify-content:space-between}
+.step-tag{font-size:clamp(12px,2vw,14px);font-weight:bold;color:#ffd93d;letter-spacing:1px;margin:4px 0 6px;flex-shrink:0;text-align:center}
+.frame-grid{flex:1;width:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:4px 2px 6px;align-content:start}
+@media(min-width:640px){.frame-grid{grid-template-columns:repeat(4,1fr);align-content:center}}
+@media(orientation:landscape) and (max-height:560px){.frame-grid{grid-template-columns:repeat(4,1fr)}}
+.pager-bar{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:4px 0 6px;flex-shrink:0}
+.pager-bar button{padding:7px 14px;font-size:13px}
+#pageIndicator{font-size:13px;font-weight:bold;color:#ffeaa7;min-width:74px;text-align:center}
+.upload-inline-btn{background:rgba(245,177,238,.18);color:#f5b1ee;border:1.5px dashed #f5b1ee;box-shadow:none}
+.frame-grid::-webkit-scrollbar{width:6px}
+.frame-grid::-webkit-scrollbar-thumb{background:rgba(255,217,61,.35);border-radius:999px}
+.frame-card{position:relative;border:2px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.07);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s,box-shadow .15s}
+.frame-card:hover{transform:translateY(-2px)}
+.frame-card.active{border-color:#ffd93d;box-shadow:0 0 16px rgba(255,217,61,.55);background:rgba(255,217,61,.12)}
+.frame-card.active::after{content:"✓ 已選";position:absolute;top:6px;right:6px;background:#ffd93d;color:#1b1638;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.frame-card img{width:100%;aspect-ratio:3/4;object-fit:contain;display:block;background:rgba(0,0,0,.18)}
+.frame-card .card-label{font-size:12px;font-weight:bold;text-align:center;padding:6px 4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upload-card{border:2px dashed #f5b1ee;border-radius:12px;background:rgba(245,177,238,.12);color:#f5b1ee;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:12px;font-weight:bold;text-align:center;gap:6px;padding:8px}
+.upload-card span{font-size:26px;line-height:1}
+.select-footer{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px;border-top:1px solid rgba(255,217,61,.2);flex-shrink:0}
+#selectedLabel{font-size:13px;color:#ffeaa7;text-align:center}
+.booth-main{flex:1;width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.booth-wrapper{flex:1;width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 8px;overflow:hidden}
+.booth-container{position:relative;width:300px;height:400px;max-width:100%;max-height:100%;background:#000;border-radius:6px;overflow:hidden;border:2px solid rgba(255,217,61,.65);box-shadow:0 12px 32px rgba(0,0,0,.6),0 0 24px rgba(255,217,61,.18)}
+.podium-base{width:min(76%,300px);height:10px;background:linear-gradient(90deg,#d4af37,#ffd93d,#d4af37);border-radius:0 0 12px 12px;box-shadow:0 4px 14px rgba(255,217,61,.35);flex-shrink:0}
+video,#previewCanvas,#frameOverlay,#resultImage{position:absolute;top:0;left:0;width:100%;height:100%}
+video{object-fit:cover;transform:scaleX(-1)}
+#previewCanvas{z-index:1;display:none}
+#frameOverlay,#resultImage{object-fit:contain}
 #frameOverlay{pointer-events:none;z-index:2}
 #resultImage{z-index:3;display:none}
-#startCamOverlay{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
-#countdown{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:100px;font-weight:bold;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.8);z-index:4;display:none}
-.bottom-panel{width:100%;display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-bottom:8px}
-#statusText{margin:4px 0;font-size:14px;color:#ffdd59;text-align:center}
-.frame-selector{display:flex;gap:8px;padding:4px 15px;max-width:100vw;overflow-x:auto;align-items:center}
-.frame-btn{width:52px;height:68px;border:2px solid transparent;border-radius:8px;background:#2e2e4e;cursor:pointer;overflow:hidden;flex-shrink:0}
-.frame-btn.active{border-color:#ff6b6b;transform:scale(1.08)}
-.frame-btn img{width:100%;height:100%;object-fit:cover}
-.upload-btn{width:52px;height:68px;border:2px dashed #4ecdc4;border-radius:8px;background:rgba(78,205,196,.15);color:#4ecdc4;cursor:pointer;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:bold;text-align:center}
-.controls{margin-top:8px;display:flex;gap:12px}
-button{padding:12px 26px;font-size:16px;font-weight:bold;border:none;border-radius:50px;cursor:pointer;background:#ff6b6b;color:#fff}
-button:disabled{background:#666}
-button.secondary{background:#4ecdc4}
-#qrModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center}
-.qr-box{background:#fff;color:#333;padding:24px;border-radius:20px;text-align:center;width:85vw;max-width:320px}
+#splitCompareOverlay{position:absolute;inset:0;z-index:2;pointer-events:none;display:none}
+#splitCompareOverlay .split-line{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,217,61,.95);box-shadow:0 0 8px rgba(0,0,0,.7);transform:translateX(-50%)}
+#splitCompareOverlay .split-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:#ffd93d;color:#1b1638;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#splitCompareOverlay .split-badge{position:absolute;top:10px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900;background:rgba(20,16,44,.78);color:#fff;border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(4px)}
+#splitCompareOverlay .split-badge.left{left:10px}
+#splitCompareOverlay .split-badge.right{right:10px;color:#ffd93d;border-color:rgba(255,217,61,.55)}
+#startCamOverlay{position:absolute;inset:0;background:rgba(27,22,56,.82);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#countdown{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(68px,14vw,112px);font-weight:bold;color:#ffd93d;text-shadow:0 4px 20px rgba(0,0,0,.85);z-index:4;display:none}
+.bottom-panel{width:100%;display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:4px}
+#statusText{margin:4px 0;font-size:clamp(13px,2vw,15px);color:#ffeaa7;text-align:center;padding:0 10px}
+.controls{margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:0 10px}
+button{padding:11px 20px;font-size:clamp(14px,2vw,16px);font-weight:bold;border:none;border-radius:50px;cursor:pointer;background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;box-shadow:0 4px 14px rgba(243,156,18,.38);transition:transform .12s,opacity .15s}
+button:active{transform:scale(.97)}
+button:disabled{background:#666;color:#ccc;box-shadow:none}
+button.primary-pink{background:linear-gradient(135deg,#ff7aa8,#f06292);color:#fff;box-shadow:0 4px 14px rgba(240,98,146,.38)}
+button.secondary{background:linear-gradient(135deg,#5d9cec,#3b7dd8);color:#fff;box-shadow:0 4px 12px rgba(93,156,236,.35)}
+#qrModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.qr-box{background:#fff;color:#333;padding:24px;border-radius:20px;text-align:center;width:100%;max-width:340px}
 #qrcode{margin:15px auto;display:flex;justify-content:center;min-height:200px;align-items:center}
+
+/* 平板 (iPad) 與桌機寬螢幕自適應 */
+@media(min-width:768px){
+  .frame-grid{grid-template-columns:repeat(4,1fr);gap:14px;padding:6px 8px 10px}
+  .select-footer{flex-direction:row;justify-content:space-between;padding:10px 8px 4px}
+}
+/* 橫向螢幕（手機橫放 / iPad 橫放 / 桌機寬窗）：左右並排，保留最大相框高度 */
+@media(orientation:landscape) and (min-width:640px){
+  .booth-main{flex-direction:row;align-items:center;justify-content:center;gap:16px;padding:4px 12px}
+  .booth-wrapper{height:100%;flex:1.2}
+  .bottom-panel{width:240px;flex-shrink:0;justify-content:center;gap:10px;padding:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,217,61,.22);border-radius:18px}
+  .controls{flex-direction:column;width:100%;padding:0}
+  .controls button{width:100%}
+}
+/* 拍照與成果預覽模式：隱藏上方標題與底座，讓即時鏡頭與照片成果預覽都最大化 */
+body.booth-active{padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+body.booth-active .podium-header,
+body.booth-active #boothScreen .step-tag,
+body.booth-active .podium-base{display:none}
+body.booth-active #boothScreen{max-width:100%}
+body.booth-active .booth-wrapper{padding:2px 4px}
+body.booth-active .booth-container{border-width:2px;border-radius:6px}
+body.booth-active .bottom-panel{padding-top:2px}
+body.booth-active #statusText{margin:2px 0;font-size:12px}
+body.booth-active .controls{margin-top:4px;gap:8px}
+body.booth-active .controls button{padding:9px 14px;font-size:13px}
+@media(orientation:landscape) and (min-width:640px){
+  body.booth-active .bottom-panel{width:256px;padding:10px 12px}
+}
+/* 美肌預設與微調面板 */
+#beautyPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.9);border:1px solid rgba(255,217,61,.35);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#beautyPanel.open{display:block}
+.beauty-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;font-weight:bold;color:#ffd93d}
+.beauty-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.beauty-preset-btn{padding:5px 9px;font-size:11px;font-weight:bold;border-radius:999px;background:rgba(255,255,255,.1);color:#eee;border:1px solid rgba(255,255,255,.2);box-shadow:none;line-height:1.2}
+.beauty-preset-btn.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;border-color:#ffd93d}
+.beauty-sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+@media(orientation:landscape) and (min-width:640px){
+  .beauty-sliders{grid-template-columns:1fr;gap:5px}
+}
+.beauty-slider-row{display:flex;flex-direction:column;gap:2px}
+.beauty-slider-label{display:flex;justify-content:space-between;font-size:11px;color:#ffeaa7}
+.beauty-slider-label span.val{font-family:monospace;color:#ffd93d;font-weight:bold}
+.beauty-slider-row input[type="range"]{width:100%;accent-color:#ffd93d;height:4px;cursor:pointer;margin:2px 0}
+.beauty-panel-actions{display:flex;gap:6px;margin-top:8px;justify-content:space-between}
+.beauty-panel-actions button{flex:1;padding:6px 8px;font-size:11px;border-radius:999px}
+.beauty-mini-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);box-shadow:none}
+.beauty-mini-btn.active{background:rgba(93,156,236,.35);border-color:#5d9cec;color:#fff}
 </style>
 </head>
 <body>
-<h1>✨ 時光照相館 ✨</h1>
-<div class="booth-wrapper">
-  <div class="booth-container">
-    <video id="video" autoplay playsinline muted></video>
-    <img id="frameOverlay" src="">
-    <img id="resultImage" src="">
-    <div id="startCamOverlay">
-      <div style="font-size:15px;color:#ddd">請允許相機權限以開始拍照</div>
-      <button onclick="initCamera()">📷 點擊啟動相機</button>
-    </div>
-    <div id="countdown">3</div>
+<div class="podium-header">
+  <h1>🏆 閩語闖關頒獎台 🏆</h1>
+  <div class="sub-badge">✨ 過關榮譽證書拍貼區 ✨</div>
+</div>
+
+<!-- 步驟一：先選樣框 -->
+<div id="selectScreen" class="screen">
+  <div class="step-tag">STEP 1｜請挑選相框（每頁顯示 4 款）</div>
+  <input type="file" id="customFrameInput" accept="image/png,image/webp" multiple style="display:none" onchange="handleCustomFrames(event)">
+  <div class="frame-grid" id="frameSelector"></div>
+  <div class="pager-bar">
+    <button id="prevPageBtn" class="secondary" onclick="changePage(-1)">◀ 上一頁</button>
+    <span id="pageIndicator">第 1 / 4 頁</span>
+    <button id="nextPageBtn" class="secondary" onclick="changePage(1)">下一頁 ▶</button>
+    <button class="upload-inline-btn" onclick="document.getElementById('customFrameInput').click()">＋ 上傳外框</button>
+  </div>
+  <div class="select-footer">
+    <div id="selectedLabel">目前選擇：榮譽證書・藍金</div>
+    <button onclick="enterCameraMode()" style="width:100%;max-width:320px;font-size:16px;padding:13px 24px">📷 選好了！進入頒獎台拍照 →</button>
   </div>
 </div>
-<div class="bottom-panel">
-  <div id="statusText">請點擊畫面中央啟動相機</div>
-  <div class="frame-selector" id="frameSelector">
-    <input type="file" id="customFrameInput" accept="image/png,image/webp" multiple style="display:none" onchange="handleCustomFrames(event)">
-    <div class="upload-btn" onclick="document.getElementById('customFrameInput').click()"><span>＋</span>上傳外框</div>
-  </div>
-  <div class="controls">
-    <button id="snapBtn" onclick="startCountdown()">📸 開始拍照</button>
-    <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none">🔄 重拍一張</button>
-    <button id="qrBtn" onclick="openQrModal()" style="display:none">📱 掃碼下載</button>
+
+<!-- 步驟二：頒獎台拍照模式 -->
+<div id="boothScreen" class="screen">
+  <div class="step-tag">STEP 2｜站上頒獎台・準備留念</div>
+  <div class="booth-main">
+    <div class="booth-wrapper">
+      <div class="booth-container">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="previewCanvas"></canvas>
+        <img id="frameOverlay" src="">
+        <img id="resultImage" src="">
+        <div id="splitCompareOverlay">
+          <div class="split-line" id="splitLine" style="left:50%"><div class="split-handle">⇄</div></div>
+          <div class="split-badge left">原圖</div>
+          <div class="split-badge right">美肌效果</div>
+        </div>
+        <div id="startCamOverlay">
+          <div style="font-size:15px;color:#eee">請允許相機權限以站上頒獎台拍照</div>
+          <button class="primary-pink" onclick="initCamera()">📷 點擊啟動相機</button>
+        </div>
+        <div id="countdown">3</div>
+      </div>
+      <div class="podium-base"></div>
+    </div>
+    <div class="bottom-panel">
+      <div id="statusText">請點擊畫面中央啟動相機</div>
+      <div id="beautyPanel">
+        <div class="beauty-panel-head">
+          <span>✨ 皮膚美化（LiYing 風格）</span>
+          <span id="beautyPresetTag" style="color:#ffeaa7;font-weight:normal">LiYing 經典</span>
+        </div>
+        <div class="beauty-presets" id="beautyPresets"></div>
+        <div class="beauty-sliders">
+          <div class="beauty-slider-row">
+            <div class="beauty-slider-label"><span>磨皮程度</span><span class="val" id="valRetouch">0.70</span></div>
+            <input type="range" id="sliderRetouch" min="0" max="1" step="0.05" value="0.70" oninput="onBeautySliderChange()">
+          </div>
+          <div class="beauty-slider-row">
+            <div class="beauty-slider-label"><span>美白程度</span><span class="val" id="valWhiten">0.80</span></div>
+            <input type="range" id="sliderWhiten" min="0" max="1" step="0.05" value="0.80" oninput="onBeautySliderChange()">
+          </div>
+          <div class="beauty-slider-row">
+            <div class="beauty-slider-label"><span>紅潤氣色</span><span class="val" id="valRosy">0.15</span></div>
+            <input type="range" id="sliderRosy" min="0" max="1" step="0.05" value="0.15" oninput="onBeautySliderChange()">
+          </div>
+          <div class="beauty-slider-row">
+            <div class="beauty-slider-label"><span>五官立體</span><span class="val" id="valClarity">0.25</span></div>
+            <input type="range" id="sliderClarity" min="0" max="1" step="0.05" value="0.25" oninput="onBeautySliderChange()">
+          </div>
+        </div>
+        <div class="beauty-panel-actions">
+          <button id="compareToggleBtn" class="beauty-mini-btn" onclick="toggleSplitCompare()">👁️ 左右對比：關</button>
+          <button class="beauty-mini-btn" onclick="applyBeautyPreset('liying')">↺ LiYing 預設</button>
+          <button class="beauty-mini-btn" onclick="toggleBeautyPanel(false)">收合 ▾</button>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="backBtn" class="secondary" onclick="backToSelect()">⬅️ 重選相框</button>
+        <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
+        <button id="snapBtn" class="primary-pink" onclick="startCountdown()">📸 開始拍照</button>
+        <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none">🔄 重拍一張</button>
+        <button id="downloadBtn" onclick="downloadPhoto()" style="display:none">💾 下載照片</button>
+        <button id="qrBtn" class="secondary" onclick="openQrModal()" style="display:none">📱 掃碼下載</button>
+      </div>
+    </div>
   </div>
 </div>
 <canvas id="canvas" style="display:none"></canvas>
@@ -69,75 +212,1157 @@ button.secondary{background:#4ecdc4}
 </div>
 <script>
 const CLOUD_NAME="dipodk5c",UPLOAD_PRESET="photobooth";
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r=0){
+    const rad=Math.min(typeof r==='number'?r:r[0]||0,w/2,h/2);
+    this.moveTo(x+rad,y);this.arcTo(x+w,y,x+w,y+h,rad);this.arcTo(x+w,y+h,x,y+h,rad);this.arcTo(x,y+h,x,y,rad);this.arcTo(x,y,x+w,y,rad);this.closePath();return this;
+  };
+}
+const GAS_URL="https://script.google.com/macros/s/AKfycbxBm9-ePFK_sbrsHE4lbf--2ysMlRRg7vtM1eH84inpERN7nWCpYSkY6pTRTcNfytgV/exec";
 const video=document.getElementById('video'),canvas=document.getElementById('canvas'),frameOverlay=document.getElementById('frameOverlay'),resultImage=document.getElementById('resultImage'),countdownEl=document.getElementById('countdown'),statusText=document.getElementById('statusText'),selectorContainer=document.getElementById('frameSelector'),camOverlay=document.getElementById('startCamOverlay');
+
+function drawStar(ctx,cx,cy,r,color,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.fillStyle=color;ctx.beginPath();
+  for(let k=0;k<10;k++){const rad=k%2===0?r:r*0.46,a=k*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}
+  ctx.closePath();ctx.lineJoin="round";ctx.lineWidth=r*0.18;ctx.strokeStyle=color;ctx.stroke();ctx.fill();ctx.restore();
+}
+
+function drawBurst(ctx,cx,cy,r,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.strokeStyle="rgba(255,255,255,0.92)";ctx.lineWidth=3;ctx.lineCap="round";
+  for(let k=0;k<4;k++){const a=k*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*-r,Math.sin(a)*-r);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke();}
+  ctx.restore();
+}
+
+function drawMarkerText(ctx,text,x,y,font,color){
+  ctx.save();ctx.font=font;ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle=color;ctx.fillText(text,x,y);
+  ctx.strokeStyle="rgba(255,255,255,0.45)";ctx.lineWidth=1.8;ctx.strokeText(text,x,y);
+  ctx.restore();
+}
+
+function drawBow(ctx,cx,cy,rot,fillColor){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+  ctx.fillStyle=fillColor;ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2.5;
+  [[-1,-1],[1,1]].forEach(([sx])=>{
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(sx*62,-56,sx*78,-8);ctx.quadraticCurveTo(sx*72,42,0,10);ctx.closePath();ctx.fill();ctx.stroke();
+  });
+  ctx.beginPath();ctx.moveTo(-10,12);ctx.quadraticCurveTo(-48,72,-56,125);ctx.lineTo(-28,110);ctx.quadraticCurveTo(-18,62,-2,16);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(10,12);ctx.quadraticCurveTo(44,72,54,125);ctx.lineTo(26,110);ctx.quadraticCurveTo(16,62,2,16);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,4,15,13,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+
+function drawSpeechBubble(ctx,cx,cy,rot,borderColor,accentColor,label,textColor){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+  ctx.fillStyle=accentColor;
+  ctx.beginPath();ctx.moveTo(-110,-28);ctx.lineTo(-108,-68);ctx.lineTo(-72,-44);ctx.lineTo(-56,-76);ctx.lineTo(-34,-46);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#FFFFFF";ctx.strokeStyle=borderColor;ctx.lineWidth=10;ctx.lineJoin="round";
+  ctx.beginPath();ctx.ellipse(0,0,126,72,0,0.42,Math.PI*2+0.12);ctx.lineTo(66,118);ctx.closePath();
+  ctx.fill();ctx.stroke();
+  if(label){
+    ctx.fillStyle=textColor||accentColor;ctx.font="900 44px 'DFKai-SB','BiauKai','PingFang TC','Microsoft JhengHei',sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,0,2);
+  }
+  ctx.restore();
+}
+
+function getTodayDateStr(){
+  const now=new Date();
+  return now.getFullYear()+"."+String(now.getMonth()+1).padStart(2,"0")+"."+String(now.getDate()).padStart(2,"0");
+}
+
+function drawSteppedPlaque(ctx,outerColor,innerColor,dateColor,topText,mainText,subText,textColor){
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(136,686);ctx.lineTo(482,696);ctx.lineTo(482,838);ctx.lineTo(852,816);
+  ctx.lineTo(814,1134);ctx.lineTo(314,1134);ctx.lineTo(314,868);ctx.lineTo(136,862);ctx.closePath();
+  ctx.fillStyle="#FFFFFF";ctx.fill();
+  ctx.lineJoin="round";ctx.strokeStyle=outerColor;ctx.lineWidth=8;ctx.stroke();
+  ctx.strokeStyle=innerColor;ctx.lineWidth=4;ctx.stroke();
+  ctx.restore();
+
+  const dateStr=getTodayDateStr();
+  ctx.save();ctx.font="bold 32px 'Comic Sans MS','PingFang TC',sans-serif";ctx.fillStyle=dateColor;ctx.textAlign="center";
+  ctx.fillText(dateStr,654,804);ctx.restore();
+
+  const fontFam="'DFKai-SB','BiauKai','PingFang TC','Microsoft JhengHei',sans-serif";
+  drawMarkerText(ctx,topText,309,782,(topText.length>3?"900 72px ":"900 104px ")+fontFam,textColor);
+  drawMarkerText(ctx,mainText,576,940,(mainText.length>4?"900 84px ":"900 98px ")+fontFam,textColor);
+  ctx.save();ctx.strokeStyle=textColor;ctx.lineWidth=7;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(366,994);ctx.quadraticCurveTo(576,986,790,994);ctx.stroke();ctx.restore();
+  drawMarkerText(ctx,subText,568,1072,"900 86px "+fontFam,textColor);
+}
+
+function drawRosetteMedal(ctx,cx,cy,rot,mainColor,ribbonColor,textColor,label){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+  // 緞帶雙尾
+  ctx.fillStyle=ribbonColor;
+  ctx.beginPath();ctx.moveTo(-42,35);ctx.lineTo(-68,135);ctx.lineTo(-28,112);ctx.lineTo(-4,138);ctx.lineTo(-4,35);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(42,35);ctx.lineTo(68,135);ctx.lineTo(28,112);ctx.lineTo(4,138);ctx.lineTo(4,35);ctx.closePath();ctx.fill();
+  // 齒狀徽章外圈
+  ctx.fillStyle=mainColor;ctx.beginPath();
+  for(let k=0;k<24;k++){const rad=k%2===0?82:70,a=k*Math.PI/12;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.arc(0,0,58,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=ribbonColor;ctx.lineWidth=5;ctx.stroke();
+  ctx.fillStyle=textColor;ctx.font="900 "+(label.length>2?34:48)+"px 'Arial Rounded MT Bold','PingFang TC',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,0,2);
+  ctx.restore();
+}
+
+function drawTrophy(ctx,cx,cy,rot,cupColor,baseColor,textColor,label){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+  // 把手
+  ctx.strokeStyle=cupColor;ctx.lineWidth=14;ctx.lineCap="round";
+  ctx.beginPath();ctx.arc(-62,-32,30,Math.PI*0.5,Math.PI*1.5);ctx.stroke();
+  ctx.beginPath();ctx.arc(62,-32,30,-Math.PI*0.5,Math.PI*0.5);ctx.stroke();
+  // 獎盃底座
+  ctx.fillStyle=baseColor;
+  ctx.beginPath();ctx.roundRect(-14,22,28,42,6);ctx.fill();
+  ctx.beginPath();ctx.roundRect(-58,60,116,38,10);ctx.fill();
+  // 獎盃杯身
+  ctx.fillStyle=cupColor;
+  ctx.beginPath();ctx.moveTo(-68,-74);ctx.lineTo(68,-74);ctx.quadraticCurveTo(64,26,0,34);ctx.quadraticCurveTo(-64,26,-68,-74);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#FFFFFF";ctx.font="900 32px 'Arial Rounded MT Bold','PingFang TC',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,0,-22);
+  ctx.fillStyle=textColor;ctx.font="bold 22px sans-serif";ctx.fillText("PASS",0,79);
+  ctx.restore();
+}
+
+function drawCrownSeal(ctx,cx,cy,rot,sealColor,crownColor,textColor,label){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+  // 皇冠
+  ctx.fillStyle=crownColor;
+  ctx.beginPath();ctx.moveTo(-58,-54);ctx.lineTo(-68,-112);ctx.lineTo(-28,-78);ctx.lineTo(0,-122);ctx.lineTo(28,-78);ctx.lineTo(68,-112);ctx.lineTo(58,-54);ctx.closePath();ctx.fill();
+  // 圓形印章
+  ctx.fillStyle=sealColor;ctx.beginPath();ctx.arc(0,18,74,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#FFFFFF";ctx.lineWidth=6;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(0,18,62,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=textColor;ctx.font="900 54px 'Arial Rounded MT Bold','PingFang TC',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,0,20);
+  ctx.restore();
+}
+
+function drawFrameDecorations(ctx,starColor1,starColor2){
+  drawStar(ctx,108,425,30,starColor1,0.25);
+  drawStar(ctx,852,278,15,starColor1,-0.2);
+  drawStar(ctx,782,676,78,starColor1,0.22);
+
+  drawStar(ctx,286,132,18,starColor2,-0.2);
+  drawStar(ctx,52,612,22,starColor2,0.35);
+  drawStar(ctx,756,526,36,starColor2,-0.15);
+  drawStar(ctx,822,1132,44,starColor2,0.18);
+
+  drawBurst(ctx,46,298,32,0.12);
+  drawBurst(ctx,140,545,30,0.28);
+  drawBurst(ctx,36,756,34,0.08);
+  drawBurst(ctx,788,200,36,0.2);
+  drawBurst(ctx,702,1152,36,0.15);
+}
+
+function drawSnowflake(ctx,cx,cy,r,color="#FFFFFF",rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.strokeStyle=color;ctx.lineWidth=Math.max(2,r*0.11);ctx.lineCap="round";
+  for(let k=0;k<6;k++){
+    ctx.save();ctx.rotate(k*Math.PI/3);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-r);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-r*0.24,-r*0.62);ctx.lineTo(0,-r*0.44);ctx.lineTo(r*0.24,-r*0.62);ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawHolly(ctx,cx,cy,scale=1,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
+  [[-1,-0.35],[1,0.35]].forEach(([sx,ang])=>{
+    ctx.save();ctx.rotate(ang);
+    ctx.fillStyle="#15803D";ctx.strokeStyle="#052E16";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(sx*26,-34,sx*52,-18);
+    ctx.quadraticCurveTo(sx*38,0,sx*50,18);
+    ctx.quadraticCurveTo(sx*22,28,0,0);
+    ctx.fill();ctx.stroke();ctx.restore();
+  });
+  [[-7,4],[7,4],[0,-7]].forEach(([bx,by])=>{
+    ctx.fillStyle="#EF4444";ctx.beginPath();ctx.arc(bx,by,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#FCA5A5";ctx.beginPath();ctx.arc(bx-2.5,by-2.5,2.5,0,Math.PI*2);ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawCandyCane(ctx,cx,cy,scale=1,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
+  ctx.lineCap="round";
+  ctx.strokeStyle="#FFFFFF";ctx.lineWidth=18;
+  ctx.beginPath();ctx.moveTo(0,55);ctx.lineTo(0,-22);ctx.arc(18,-22,18,Math.PI,0,false);ctx.stroke();
+  ctx.strokeStyle="#EF4444";ctx.lineWidth=18;ctx.setLineDash([12,14]);
+  ctx.beginPath();ctx.moveTo(0,55);ctx.lineTo(0,-22);ctx.arc(18,-22,18,Math.PI,0,false);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawGiftBox(ctx,cx,cy,size,boxColor,ribbonColor,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
+  const s=size,h=s*0.86;
+  ctx.fillStyle=boxColor;ctx.strokeStyle="#FFFFFF";ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(-s/2,-h/2,s,h,8);ctx.fill();ctx.stroke();
+  // 盒蓋
+  ctx.fillStyle=boxColor;
+  ctx.beginPath();ctx.roundRect(-s*0.56,-h/2-s*0.14,s*1.12,s*0.26,6);ctx.fill();ctx.stroke();
+  // 緞帶
+  ctx.fillStyle=ribbonColor;
+  ctx.fillRect(-s*0.11,-h/2-s*0.14,s*0.22,h+s*0.14);
+  ctx.fillRect(-s/2,-h*0.06,s,s*0.18);
+  // 蝴蝶結
+  ctx.beginPath();ctx.ellipse(-s*0.18,-h/2-s*0.22,s*0.18,s*0.11,-0.35,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(s*0.18,-h/2-s*0.22,s*0.18,s*0.11,0.35,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(0,-h/2-s*0.16,s*0.09,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawChristmasTree(ctx,cx,cy,scale=1,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
+  // 樹幹
+  ctx.fillStyle="#78350F";ctx.beginPath();ctx.roundRect(-16,62,32,38,5);ctx.fill();
+  // 三層松葉
+  const layers=[[-72,70,66,0],["-58",22,52,-46],["-42",-22,38,-82]];
+  [[-74,68,0],[ -58,28,-42],[-42,-10,-78]].forEach(([wLeaf,yBot,yTop],idx)=>{
+    ctx.fillStyle=idx===0?"#15803D":(idx===1?"#16A34A":"#22C55E");
+    ctx.strokeStyle="#052E16";ctx.lineWidth=3;ctx.lineJoin="round";
+    ctx.beginPath();ctx.moveTo(0,yTop);ctx.lineTo(-wLeaf,yBot);ctx.quadraticCurveTo(0,yBot+14,wLeaf,yBot);ctx.closePath();ctx.fill();ctx.stroke();
+  });
+  // 裝飾彩球
+  [[-28,46,"#EF4444"],[24,52,"#FACC15"],[-16,8,"#F472B6"],[20,12,"#38BDF8"],[0,-26,"#EF4444"],[-12,-46,"#FACC15"]].forEach(([ox,oy,col])=>{
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(ox,oy,7.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.75)";ctx.beginPath();ctx.arc(ox-2,oy-2,2.2,0,Math.PI*2);ctx.fill();
+  });
+  drawStar(ctx,0,-88,20,"#FACC15",0);
+  ctx.restore();
+}
+
+function drawSnowman(ctx,cx,cy,scale=1,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
+  // 樹枝手臂
+  ctx.strokeStyle="#78350F";ctx.lineWidth=5;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-36,12);ctx.lineTo(-74,-12);ctx.moveTo(-60,-3);ctx.lineTo(-68,-18);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(36,12);ctx.lineTo(74,-12);ctx.moveTo(60,-3);ctx.lineTo(68,-18);ctx.stroke();
+  // 身體與頭
+  ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#BAE6FD";ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(0,32,48,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-30,36,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // 圍巾
+  ctx.fillStyle="#EF4444";ctx.beginPath();ctx.roundRect(-28,-4,56,15,7);ctx.fill();
+  ctx.beginPath();ctx.roundRect(10,2,15,34,6);ctx.fill();
+  ctx.fillStyle="#FACC15";ctx.fillRect(-16,-4,8,15);ctx.fillRect(0,-4,8,15);
+  // 鈕扣
+  ctx.fillStyle="#1E293B";
+  [22,40,56].forEach(by=>{ctx.beginPath();ctx.arc(0,by,4.5,0,Math.PI*2);ctx.fill();});
+  // 臉部表情
+  ctx.beginPath();ctx.arc(-12,-37,4,0,Math.PI*2);ctx.arc(12,-37,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#FDA4AF";ctx.beginPath();ctx.arc(-20,-26,6,0,Math.PI*2);ctx.arc(20,-26,6,0,Math.PI*2);ctx.fill();
+  // 胡蘿蔔鼻子
+  ctx.fillStyle="#F97316";ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(20,-26);ctx.lineTo(0,-22);ctx.closePath();ctx.fill();
+  // 聖誕帽
+  ctx.fillStyle="#EF4444";ctx.beginPath();ctx.moveTo(-26,-56);ctx.quadraticCurveTo(0,-102,28,-74);ctx.lineTo(26,-56);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.roundRect(-30,-60,60,12,6);ctx.fill();
+  ctx.beginPath();ctx.arc(28,-76,8,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawReindeer(ctx,cx,cy,scale=1,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
+  // 鹿角
+  ctx.strokeStyle="#92400E";ctx.lineWidth=7;ctx.lineCap="round";ctx.lineJoin="round";
+  [[-1],[-1]].forEach((_,idx)=>{
+    const sx=idx===0?-1:1;
+    ctx.beginPath();ctx.moveTo(sx*18,-44);ctx.lineTo(sx*34,-82);ctx.moveTo(sx*26,-62);ctx.lineTo(sx*46,-68);ctx.moveTo(sx*30,-72);ctx.lineTo(sx*20,-88);ctx.stroke();
+  });
+  // 耳朵
+  ctx.fillStyle="#B45309";
+  ctx.beginPath();ctx.ellipse(-38,-36,16,9,-0.4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(38,-36,16,9,0.4,0,Math.PI*2);ctx.fill();
+  // 身體與項圈鈴鐺
+  ctx.fillStyle="#B45309";ctx.beginPath();ctx.ellipse(0,34,34,38,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#EF4444";ctx.beginPath();ctx.roundRect(-28,4,56,12,6);ctx.fill();
+  ctx.fillStyle="#FACC15";ctx.beginPath();ctx.arc(0,18,9,0,Math.PI*2);ctx.fill();
+  // 臉
+  ctx.fillStyle="#D97706";ctx.beginPath();ctx.arc(0,-20,38,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#FDE68A";ctx.beginPath();ctx.ellipse(0,-8,26,18,0,0,Math.PI*2);ctx.fill();
+  // 眼睛與紅腮紅
+  ctx.fillStyle="#1E293B";ctx.beginPath();ctx.arc(-14,-28,4.5,0,Math.PI*2);ctx.arc(14,-28,4.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#FDA4AF";ctx.beginPath();ctx.arc(-22,-16,6,0,Math.PI*2);ctx.arc(22,-16,6,0,Math.PI*2);ctx.fill();
+  // 魯道夫紅鼻子
+  ctx.fillStyle="#EF4444";ctx.beginPath();ctx.arc(0,-14,11,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.arc(-3,-17,3,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawSantaSleigh(ctx,cx,cy,scale=1,rot=0){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
+  // 禮物袋與禮物盒
+  drawGiftBox(ctx,-22,-32,34,"#22C55E","#FACC15",-0.15);
+  drawGiftBox(ctx,12,-36,30,"#38BDF8","#F472B6",0.12);
+  // 雪橇紅車身
+  ctx.fillStyle="#DC2626";ctx.strokeStyle="#FACC15";ctx.lineWidth=4;ctx.lineJoin="round";
+  ctx.beginPath();
+  ctx.moveTo(-66,-28);ctx.quadraticCurveTo(-54,28,0,28);ctx.lineTo(54,28);
+  ctx.quadraticCurveTo(72,28,74,2);ctx.lineTo(40,2);ctx.quadraticCurveTo(22,12,0,-12);ctx.lineTo(-34,-12);ctx.quadraticCurveTo(-50,-28,-66,-28);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  // 金色雪橇滑板
+  ctx.strokeStyle="#FACC15";ctx.lineWidth=7;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-62,48);ctx.lineTo(58,48);ctx.quadraticCurveTo(86,48,84,26);ctx.stroke();
+  ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(-36,28);ctx.lineTo(-42,48);ctx.moveTo(28,28);ctx.lineTo(28,48);ctx.stroke();
+  ctx.restore();
+}
 
 function makeFrame(i){
   const c=document.createElement('canvas');c.width=900;c.height=1200;
   const ctx=c.getContext('2d'),w=900,h=1200;
-  if(i===1){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,50);ctx.fillRect(0,0,50,h);ctx.fillRect(w-50,0,50,h);ctx.fillRect(0,h-210,w,210);ctx.fillStyle="#333";ctx.font="bold 40px serif";ctx.textAlign="center";ctx.fillText("MEMORY • 時光照相館",w/2,h-115);ctx.font="24px sans-serif";ctx.fillStyle="#888";ctx.fillText(new Date().toLocaleDateString('zh-TW'),w/2,h-60);}
-  if(i===2){ctx.fillStyle="#181818";ctx.fillRect(0,0,75,h);ctx.fillRect(w-75,0,75,h);ctx.fillRect(0,0,w,40);ctx.fillRect(0,h-90,w,90);ctx.fillStyle="#f5f5f5";for(let y=30;y<h-30;y+=65){ctx.fillRect(20,y,35,42);ctx.fillRect(w-55,y,35,42);}ctx.fillStyle="#ff9f43";ctx.font="bold 30px monospace";ctx.textAlign="center";ctx.fillText("KODAK PORTRA 400 • SCENE 02",w/2,h-35);}
-  if(i===3){ctx.strokeStyle="#ff85a2";ctx.lineWidth=55;ctx.strokeRect(27,27,w-54,h-54);ctx.fillStyle="#ff85a2";ctx.fillRect(0,h-130,w,130);ctx.fillStyle="#fff";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("♥ SWEET MOMENT ♥",w/2,h-50);}
-  if(i===4){ctx.strokeStyle="#d4af37";ctx.lineWidth=35;ctx.strokeRect(17,17,w-34,h-34);ctx.fillStyle="rgba(20,20,20,0.85)";ctx.fillRect(180,h-110,w-360,70);ctx.strokeStyle="#d4af37";ctx.lineWidth=3;ctx.strokeRect(180,h-110,w-360,70);ctx.fillStyle="#f3e5ab";ctx.font="bold 32px serif";ctx.textAlign="center";ctx.fillText("VIP GUEST",w/2,h-64);}
-  if(i===5){ctx.strokeStyle="#00f2fe";ctx.lineWidth=24;ctx.strokeRect(25,25,w-50,h-50);ctx.strokeStyle="#ff007f";ctx.lineWidth=10;ctx.strokeRect(48,48,w-96,h-96);ctx.fillStyle="#00f2fe";ctx.font="bold 38px monospace";ctx.textAlign="left";ctx.fillText("REC ● [HD]",75,105);ctx.textAlign="right";ctx.fillStyle="#ff007f";ctx.fillText("PARTY NIGHT",w-75,h-75);}
-  if(i===6){ctx.fillStyle="#a8e6cf";ctx.fillRect(0,0,w,45);ctx.fillRect(0,0,45,h);ctx.fillRect(w-45,0,45,h);ctx.fillRect(0,h-150,w,150);ctx.fillStyle="#2d6a4f";ctx.font="bold 40px sans-serif";ctx.textAlign="center";ctx.fillText("🌿 GOOD VIBES ONLY 🌿",w/2,h-65);}
-  if(i===7){ctx.strokeStyle="rgba(255,255,255,0.9)";ctx.lineWidth=10;const L=110,P=55;ctx.beginPath();ctx.moveTo(P,P+L);ctx.lineTo(P,P);ctx.lineTo(P+L,P);ctx.stroke();ctx.beginPath();ctx.moveTo(w-P-L,P);ctx.lineTo(w-P,P);ctx.lineTo(w-P,P+L);ctx.stroke();ctx.beginPath();ctx.moveTo(P,h-P-L);ctx.lineTo(P,h-P);ctx.lineTo(P+L,h-P);ctx.stroke();ctx.beginPath();ctx.moveTo(w-P-L,h-P);ctx.lineTo(w-P,h-P);ctx.lineTo(w-P,h-P-L);ctx.stroke();ctx.strokeRect(w/2-60,h/2-60,120,120);ctx.fillStyle="#fff";ctx.font="bold 28px monospace";ctx.textAlign="center";ctx.fillText("ISO 800 1/125s F1.8",w/2,h-65);}
-  if(i===8){ctx.strokeStyle="#e63946";ctx.lineWidth=30;ctx.strokeRect(15,15,w-30,h-30);ctx.fillStyle="#e63946";ctx.font="900 115px serif";ctx.textAlign="center";ctx.fillText("VOGUE",w/2,145);ctx.fillStyle="#fff";ctx.font="bold 36px sans-serif";ctx.textAlign="left";ctx.fillText("★ 年度最佳主角",65,h-120);}
+  if(i===1){
+    // 款式 1：經典榮譽藍金（閩南語闖關 榮譽證書）
+    ctx.fillStyle="#5D9CEC";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(104,126,724,570);
+    drawBow(ctx,812,388,0.14,"#1B477D");
+    drawSpeechBubble(ctx,138,124,-0.24,"#FFD93D","#1B477D","讚啦！","#FF6B9D");
+    drawSteppedPlaque(ctx,"#1B477D","#FFD93D","#FF85A2","榮譽證書","閩南語闖關","過關成功！","#1B477D");
+    drawRosetteMedal(ctx,148,1016,-0.12,"#FFD93D","#FF85A2","#1B477D","PASS");
+    drawFrameDecorations(ctx,"#FEF58E","#F5B1EE");
+  }
+  if(i===2){
+    // 款式 2：活力珊瑚粉（台語小高手 榮譽證書）
+    ctx.fillStyle="#F08A9D";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(104,126,724,570);
+    drawBow(ctx,812,388,0.14,"#3B265E");
+    drawSpeechBubble(ctx,138,124,-0.24,"#FEF58E","#3B265E","真厲害！","#3B265E");
+    drawSteppedPlaque(ctx,"#3B265E","#FEF58E","#FEF58E","榮譽證書","台語小高手","闖關過關！","#3B265E");
+    drawTrophy(ctx,148,1022,-0.1,"#FFD93D","#3B265E","#FEF58E","100");
+    drawFrameDecorations(ctx,"#FEF58E","#A8E6CF");
+  }
+  if(i===3){
+    // 款式 3：清新薄荷綠（閩南語達人 榮譽證書）
+    ctx.fillStyle="#5CC5A7";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(104,126,724,570);
+    drawBow(ctx,812,388,0.14,"#165B4B");
+    drawSpeechBubble(ctx,138,124,-0.24,"#FEF58E","#165B4B","金敖喔！","#E86A92");
+    drawSteppedPlaque(ctx,"#165B4B","#FEF58E","#E86A92","榮譽證書","閩南語達人","全數通關！","#165B4B");
+    drawRosetteMedal(ctx,148,1016,-0.12,"#FEF58E","#165B4B","#165B4B","讚");
+    drawFrameDecorations(ctx,"#FEF58E","#F5B1EE");
+  }
+  if(i===4){
+    // 款式 4：薰衣草紫（閩南語闖關 榮獲滿分）
+    ctx.fillStyle="#8E7CC3";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(104,126,724,570);
+    drawBow(ctx,812,388,0.14,"#2E1E5B");
+    drawSpeechBubble(ctx,138,124,-0.24,"#FFD93D","#2E1E5B","滿分！","#2E1E5B");
+    drawSteppedPlaque(ctx,"#2E1E5B","#FFD93D","#F5B1EE","榮譽證書","閩南語闖關","榮獲滿分！","#2E1E5B");
+    drawCrownSeal(ctx,148,1030,-0.12,"#F5B1EE","#FFD93D","#2E1E5B","100");
+    drawFrameDecorations(ctx,"#FEF58E","#F5B1EE");
+  }
+  if(i===5){
+    // 款式 5：有趣通關風格 1 — 水啦漫畫風
+    ctx.fillStyle="#38BDF8";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(96,120,708,580);
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=12;ctx.strokeRect(96,120,708,580);
+    ctx.strokeStyle="#0F172A";ctx.lineWidth=5;ctx.strokeRect(86,110,728,600);
+    drawSpeechBubble(ctx,148,118,-0.22,"#FACC15","#0F172A","水啦！","#EF4444");
+    // 漫畫爆炸框
+    ctx.save();ctx.translate(450,930);
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#0F172A";ctx.lineWidth=8;
+    ctx.beginPath();ctx.roundRect(-360,-185,720,370,28);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(-344,-169,688,338,20);ctx.stroke();
+    ctx.restore();
+    drawMarkerText(ctx,"台語講甲嚇嚇叫！",450,835,"900 72px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#0F172A");
+    drawMarkerText(ctx,"★ 通關成功 ★",450,948,"900 78px 'PingFang TC','Microsoft JhengHei',sans-serif","#EF4444");
+    ctx.fillStyle="#0284C7";ctx.font="bold 32px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),450,1045);
+    drawRosetteMedal(ctx,148,1016,-0.15,"#FACC15","#EF4444","#0F172A","讚");
+    drawStar(ctx,782,676,68,"#FACC15",0.2);drawStar(ctx,762,510,32,"#F472B6",-0.15);
+    drawBurst(ctx,50,310,28,0.1);drawBurst(ctx,845,250,28,0.2);
+  }
+  if(i===6){
+    // 款式 6：有趣通關風格 2 — 遊戲大魔王 KO
+    ctx.fillStyle="#5B21B6";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(92,136,716,568);
+    ctx.strokeStyle="#F472B6";ctx.lineWidth=10;ctx.strokeRect(92,136,716,568);
+    // 頂部遊戲通關橫幅
+    ctx.fillStyle="#1E1B4B";ctx.beginPath();ctx.roundRect(120,34,660,72,20);ctx.fill();
+    ctx.strokeStyle="#34D399";ctx.lineWidth=5;ctx.stroke();
+    ctx.fillStyle="#34D399";ctx.font="900 38px monospace";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("STAGE CLEAR! ♥♥♥",w/2,71);
+    // 下方遊戲結算卡
+    ctx.fillStyle="#1E1B4B";ctx.beginPath();ctx.roundRect(80,746,740,394,24);ctx.fill();
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=7;ctx.stroke();
+    drawMarkerText(ctx,"閩語大魔王・KO！",w/2,844,"900 68px 'PingFang TC','Microsoft JhengHei',sans-serif","#FACC15");
+    ctx.fillStyle="#F472B6";ctx.font="900 50px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("恭喜過關 +1000分",w/2,950);
+    ctx.fillStyle="#34D399";ctx.font="bold 32px monospace";
+    ctx.fillText("DATE: "+getTodayDateStr(),w/2,1054);
+    drawStar(ctx,140,1048,30,"#FACC15",-0.2);drawStar(ctx,760,1048,30,"#F472B6",0.2);
+    drawBurst(ctx,52,260,26,0.1);drawBurst(ctx,846,440,26,0.2);
+  }
+  if(i===7){
+    // 款式 7：有趣通關風格 3 — 拍立得台語讚
+    ctx.fillStyle="#FFF9EC";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(72,88,756,740);
+    ctx.strokeStyle="#E6B85C";ctx.lineWidth=6;ctx.strokeRect(72,88,756,740);
+    ctx.save();ctx.translate(104,96);ctx.rotate(-0.45);ctx.fillStyle="rgba(255,133,162,0.85)";ctx.fillRect(-68,-22,136,44);ctx.restore();
+    ctx.save();ctx.translate(796,96);ctx.rotate(0.45);ctx.fillStyle="rgba(92,197,167,0.85)";ctx.fillRect(-68,-22,136,44);ctx.restore();
+    drawMarkerText(ctx,"「台灣話・真趣味！」",w/2,922,"900 64px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#4A3525");
+    ctx.fillStyle="#C86D51";ctx.font="900 40px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("蓋章認證：有夠敖！",w/2,1018);
+    ctx.fillStyle="#8B6F56";ctx.font="bold 30px 'Comic Sans MS','PingFang TC',sans-serif";
+    ctx.fillText(getTodayDateStr(),w/2,1098);
+    drawStar(ctx,135,1095,24,"#F4A261",-0.2);drawStar(ctx,765,1095,24,"#5CC5A7",0.2);
+  }
+  if(i===8){
+    // 款式 8：有趣通關風格 4 — 星空小明星
+    ctx.fillStyle="#1D2B53";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(94,116,712,600);
+    ctx.strokeStyle="#FFD93D";ctx.lineWidth=6;ctx.strokeRect(94,116,712,600);
+    [[64,190,22],[838,160,26],[54,480,18],[846,560,20],[140,1040,38],[760,1040,38]].forEach(([sx,sy,sr],idx)=>{
+      drawStar(ctx,sx,sy,sr,idx%2===0?"#FFD93D":"#7CE8FF",idx*0.3);
+    });
+    drawBurst(ctx,110,60,24,0.1);drawBurst(ctx,790,60,24,0.2);drawBurst(ctx,70,790,26,0.15);drawBurst(ctx,830,790,26,0.25);
+    ctx.fillStyle="#293B72";ctx.beginPath();ctx.roundRect(110,774,680,350,24);ctx.fill();
+    ctx.strokeStyle="#7CE8FF";ctx.lineWidth=4;ctx.stroke();
+    drawMarkerText(ctx,"★ 閩語小明星 ★",w/2,866,"900 72px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#FFD93D");
+    ctx.fillStyle="#FFFFFF";ctx.font="bold 44px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("過關啦！金光閃閃",w/2,968);
+    ctx.fillStyle="#7CE8FF";ctx.font="bold 32px 'Comic Sans MS','PingFang TC',sans-serif";
+    ctx.fillText(getTodayDateStr(),w/2,1054);
+  }
+  if(i===9){
+    // 款式 9（原始經典）：土庫 六十八 週年紀念
+    ctx.fillStyle="#608CC9";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(104,126,724,570);
+
+    drawBow(ctx,812,388,0.14,"#1B477D");
+    drawSpeechBubble(ctx,138,124,-0.24,"#FFD93D","#1B477D","","");
+    drawSteppedPlaque(ctx,"#1B477D","#E6C23D","#F5B1EE","土 庫","六十八","週年紀念","#1B477D");
+
+    // 左下角 68 生日蛋糕
+    ctx.save();ctx.translate(148,1022);ctx.rotate(-0.12);
+    ctx.fillStyle="#F5B1EE";
+    ctx.beginPath();ctx.moveTo(-102,-22);ctx.lineTo(102,-22);ctx.lineTo(86,88);ctx.quadraticCurveTo(84,104,68,106);ctx.quadraticCurveTo(0,114,-68,106);ctx.quadraticCurveTo(-84,104,-86,88);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#4D78BC";ctx.font="900 80px 'Arial Rounded MT Bold','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("68",0,56);
+    ctx.fillStyle="#FFFFFF";
+    ctx.beginPath();ctx.arc(-84,-18,28,0,Math.PI*2);ctx.arc(-42,-26,32,0,Math.PI*2);ctx.arc(0,-28,34,0,Math.PI*2);ctx.arc(42,-26,32,0,Math.PI*2);ctx.arc(84,-18,28,0,Math.PI*2);
+    ctx.ellipse(0,-42,102,42,0,0,Math.PI*2);ctx.fill();
+    [[-64,-34],[-34,-54],[0,-18],[36,-54],[66,-34]].forEach(([dx,dy])=>{
+      ctx.fillStyle="#FFD93D";ctx.beginPath();ctx.moveTo(dx,dy-16);ctx.quadraticCurveTo(dx+14,dy+4,dx,dy+12);ctx.quadraticCurveTo(dx-14,dy+4,dx,dy-16);ctx.fill();
+    });
+    ctx.fillStyle="#1B477D";ctx.beginPath();ctx.roundRect(-8,-102,16,56,6);ctx.fill();
+    ctx.fillStyle="#F5B1EE";ctx.beginPath();ctx.moveTo(0,-152);ctx.quadraticCurveTo(20,-124,0,-106);ctx.quadraticCurveTo(-20,-124,0,-152);ctx.fill();
+    ctx.restore();
+
+    drawFrameDecorations(ctx,"#FEF58E","#F5B1EE");
+  }
+  if(i===10){
+    // 款式 10：金榜紅頒獎台
+    ctx.fillStyle="#C93B4B";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(92,138,716,568);
+    ctx.strokeStyle="#FFD93D";ctx.lineWidth=10;ctx.strokeRect(92,138,716,568);
+    ctx.strokeStyle="#FFF5CC";ctx.lineWidth=3;ctx.strokeRect(78,124,744,596);
+    ctx.fillStyle="#8B1E2B";ctx.beginPath();ctx.roundRect(140,34,620,72,36);ctx.fill();
+    ctx.strokeStyle="#FFD93D";ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle="#FFD93D";ctx.font="900 38px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("🏆 閩語闖關頒獎台 🏆",w/2,71);
+    ctx.fillStyle="#FFFDF5";ctx.beginPath();ctx.roundRect(78,748,744,392,26);ctx.fill();
+    ctx.strokeStyle="#FFD93D";ctx.lineWidth=8;ctx.stroke();
+    ctx.strokeStyle="#C93B4B";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(96,766,708,356,18);ctx.stroke();
+    drawMarkerText(ctx,"榮譽金榜・過關大吉",w/2,848,"900 66px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#8B1E2B");
+    drawMarkerText(ctx,"閩南語闖關榮譽證書",w/2,955,"900 54px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#C93B4B");
+    ctx.fillStyle="#B8860B";ctx.font="bold 32px 'Comic Sans MS','PingFang TC',sans-serif";ctx.fillText(getTodayDateStr(),w/2,1058);
+    drawStar(ctx,148,1052,32,"#FFD93D",-0.2);drawStar(ctx,752,1052,32,"#FFD93D",0.2);
+    drawBurst(ctx,58,230,28,0.1);drawBurst(ctx,842,460,28,0.2);
+  }
+  if(i===11){
+    // 款式 11：陽光向日葵活力框
+    ctx.fillStyle="#F6C945";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(104,126,724,570);
+    drawBow(ctx,812,388,0.14,"#2C5E9E");
+    drawSpeechBubble(ctx,138,124,-0.24,"#4D88D6","#2C5E9E","有夠讚！","#2C5E9E");
+    drawSteppedPlaque(ctx,"#2C5E9E","#4D88D6","#2C5E9E","榮譽證書","台語大冒險","快樂過關！","#2C5E9E");
+    drawTrophy(ctx,148,1022,-0.1,"#FF85A2","#2C5E9E","#FEF58E","PASS");
+    drawFrameDecorations(ctx,"#FFFFFF","#FF85A2");
+  }
+  if(i===12){ctx.fillStyle="#181818";ctx.fillRect(0,0,75,h);ctx.fillRect(w-75,0,75,h);ctx.fillRect(0,0,w,40);ctx.fillRect(0,h-90,w,90);ctx.fillStyle="#f5f5f5";for(let y=30;y<h-30;y+=65){ctx.fillRect(20,y,35,42);ctx.fillRect(w-55,y,35,42);}ctx.fillStyle="#ff9f43";ctx.font="bold 30px monospace";ctx.textAlign="center";ctx.fillText("KODAK PORTRA 400 • SCENE 02",w/2,h-35);}
+  if(i===13){ctx.strokeStyle="#ff85a2";ctx.lineWidth=55;ctx.strokeRect(27,27,w-54,h-54);ctx.fillStyle="#ff85a2";ctx.fillRect(0,h-130,w,130);ctx.fillStyle="#fff";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("♥ SWEET MOMENT ♥",w/2,h-50);}
+  if(i===14){ctx.strokeStyle="#d4af37";ctx.lineWidth=35;ctx.strokeRect(17,17,w-34,h-34);ctx.fillStyle="rgba(20,20,20,0.85)";ctx.fillRect(180,h-110,w-360,70);ctx.strokeStyle="#d4af37";ctx.lineWidth=3;ctx.strokeRect(180,h-110,w-360,70);ctx.fillStyle="#f3e5ab";ctx.font="bold 32px serif";ctx.textAlign="center";ctx.fillText("VIP GUEST",w/2,h-64);}
+  if(i===15){ctx.strokeStyle="#00f2fe";ctx.lineWidth=24;ctx.strokeRect(25,25,w-50,h-50);ctx.strokeStyle="#ff007f";ctx.lineWidth=10;ctx.strokeRect(48,48,w-96,h-96);ctx.fillStyle="#00f2fe";ctx.font="bold 38px monospace";ctx.textAlign="left";ctx.fillText("REC ● [HD]",75,105);ctx.textAlign="right";ctx.fillStyle="#ff007f";ctx.fillText("PARTY NIGHT",w-75,h-75);}
+  if(i===16){ctx.fillStyle="#a8e6cf";ctx.fillRect(0,0,w,45);ctx.fillRect(0,0,45,h);ctx.fillRect(w-45,0,45,h);ctx.fillRect(0,h-150,w,150);ctx.fillStyle="#2d6a4f";ctx.font="bold 40px sans-serif";ctx.textAlign="center";ctx.fillText("🌿 GOOD VIBES ONLY 🌿",w/2,h-65);}
+  if(i===17){
+    // 款式 17：🎄 聖誕樹禮物派對
+    ctx.fillStyle="#B91C1C";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(92,130,716,580);
+    ctx.strokeStyle="#FDE047";ctx.lineWidth=10;ctx.strokeRect(92,130,716,580);
+    ctx.strokeStyle="#22C55E";ctx.lineWidth=5;ctx.strokeRect(78,116,744,608);
+    // 頂部聖誕橫幅
+    ctx.fillStyle="#14532D";ctx.beginPath();ctx.roundRect(140,28,620,68,34);ctx.fill();
+    ctx.strokeStyle="#FDE047";ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle="#FDE047";ctx.font="900 34px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("🎄 MERRY CHRISTMAS! 🎄",w/2,63);
+    // 下方聖誕賀卡區
+    ctx.fillStyle="#FFFBEB";ctx.beginPath();ctx.roundRect(76,752,748,392,28);ctx.fill();
+    ctx.strokeStyle="#16A34A";ctx.lineWidth=7;ctx.stroke();
+    drawMarkerText(ctx,"聖誕快樂・禮物滿滿",w/2,846,"900 62px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#B91C1C");
+    ctx.fillStyle="#15803D";ctx.font="bold 32px 'Comic Sans MS','PingFang TC',sans-serif";
+    ctx.fillText(getTodayDateStr(),w/2,920);
+    // 左側聖誕樹 + 右側禮物堆
+    drawChristmasTree(ctx,168,1008,1.22,-0.04);
+    drawGiftBox(ctx,732,1045,76,"#EF4444","#FACC15",0.08);
+    drawGiftBox(ctx,652,1065,58,"#38BDF8","#F472B6",-0.12);
+    drawGiftBox(ctx,714,974,46,"#22C55E","#FFFFFF",-0.08);
+    drawHolly(ctx,118,128,1.15,-0.3);drawHolly(ctx,782,128,1.15,0.3);
+    drawSnowflake(ctx,56,280,22,"rgba(255,255,255,0.85)",0.1);
+    drawSnowflake(ctx,844,460,24,"rgba(255,255,255,0.85)",0.3);
+    drawSnowflake(ctx,450,1040,26,"#FCA5A5",0.2);
+  }
+  if(i===18){
+    // 款式 18：⛄ 小雪人禮物村
+    ctx.fillStyle="#0284C7";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(88,120,724,590);
+    ctx.strokeStyle="#FFFFFF";ctx.lineWidth=12;ctx.strokeRect(88,120,724,590);
+    ctx.strokeStyle="#BAE6FD";ctx.lineWidth=4;ctx.strokeRect(74,106,752,618);
+    // 底部白色雪堆
+    ctx.fillStyle="#F0F9FF";
+    ctx.beginPath();ctx.moveTo(0,800);
+    ctx.quadraticCurveTo(220,730,450,785);ctx.quadraticCurveTo(680,835,900,765);
+    ctx.lineTo(900,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+    // 可愛雪人、禮物與拐杖糖
+    drawSnowman(ctx,174,985,1.35,-0.06);
+    drawGiftBox(ctx,735,1040,80,"#EC4899","#FDE047",-0.08);
+    drawGiftBox(ctx,652,1060,56,"#22C55E","#EF4444",0.1);
+    drawCandyCane(ctx,788,920,1.05,0.25);
+    drawCandyCane(ctx,106,126,0.85,-0.35);
+    drawMarkerText(ctx,"⛄ 冬季聖誕・幸福留念",460,888,"900 52px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#0369A1");
+    ctx.fillStyle="#0EA5E9";ctx.font="bold 32px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),460,970);
+    // 飄落雪花
+    [[52,220,20],[848,210,24],[46,520,24],[852,540,20],[280,62,22],[620,62,22],[450,1080,26]].forEach(([sx,sy,sr],idx)=>{
+      drawSnowflake(ctx,sx,sy,sr,sy>800?"#7DD3FC":"#FFFFFF",idx*0.2);
+    });
+  }
+  if(i===19){
+    // 款式 19：🦌 麋鹿雪橇平安夜
+    ctx.fillStyle="#1E1B4B";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(92,126,716,580);
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=8;ctx.strokeRect(92,126,716,580);
+    // 夜空星星與雪花
+    [[70,180,22],[830,170,24],[52,480,18],[848,500,20],[210,68,24],[690,68,24]].forEach(([sx,sy,sr],idx)=>{
+      drawStar(ctx,sx,sy,sr,idx%2===0?"#FACC15":"#7DD3FC",idx*0.25);
+    });
+    drawSnowflake(ctx,120,68,20,"#E0F2FE",0.1);drawSnowflake(ctx,780,68,20,"#E0F2FE",0.3);
+    // 底部雪地與標題
+    ctx.fillStyle="#312E81";ctx.beginPath();ctx.roundRect(72,748,756,396,26);ctx.fill();
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=5;ctx.stroke();
+    drawMarkerText(ctx,"✨ 叮叮噹・聖誕平安夜 ✨",w/2,832,"900 54px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#FDE047");
+    ctx.fillStyle="#BAE6FD";ctx.font="bold 30px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),w/2,900);
+    // 麋鹿 + 聖誕雪橇
+    drawReindeer(ctx,225,1030,1.25,-0.05);
+    drawSantaSleigh(ctx,620,1045,1.45,0);
+    // 金色牽引光線
+    ctx.save();ctx.strokeStyle="rgba(250,204,21,0.75)";ctx.lineWidth=4;ctx.setLineDash([10,8]);
+    ctx.beginPath();ctx.moveTo(290,1035);ctx.quadraticCurveTo(410,1065,515,1038);ctx.stroke();ctx.restore();
+    drawStar(ctx,405,1008,22,"#FACC15",0.15);
+  }
+  if(i===20){
+    // 款式 20：🎁 聖誕拐杖糖拍立得
+    ctx.fillStyle="#FFFBEB";ctx.fillRect(0,0,w,h);
+    // 紅綠斜紋邊框裝飾
+    ctx.save();ctx.strokeStyle="#DC2626";ctx.lineWidth=22;ctx.strokeRect(11,11,w-22,h-22);
+    ctx.strokeStyle="#16A34A";ctx.lineWidth=22;ctx.setLineDash([36,36]);ctx.strokeRect(11,11,w-22,h-22);ctx.restore();
+    ctx.clearRect(82,92,736,710);
+    ctx.strokeStyle="#15803D";ctx.lineWidth=6;ctx.strokeRect(82,92,736,710);
+    // 四角可愛貼紙：聖誕樹、雪人、麋鹿、禮物
+    drawChristmasTree(ctx,128,990,1.02,-0.08);
+    drawSnowman(ctx,768,998,1.02,0.08);
+    drawReindeer(ctx,118,122,0.72,-0.15);
+    drawGiftBox(ctx,786,120,62,"#EF4444","#FACC15",0.18);
+    drawHolly(ctx,450,828,1.1,0);
+    drawMarkerText(ctx,"HO HO HO! 聖誕快樂",w/2,932,"900 54px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#B91C1C");
+    ctx.fillStyle="#15803D";ctx.font="900 34px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("🎅 聖誕限定紀念照 🎄",w/2,1014);
+    ctx.fillStyle="#92400E";ctx.font="bold 28px 'Comic Sans MS','PingFang TC',sans-serif";
+    ctx.fillText(getTodayDateStr(),w/2,1084);
+  }
+  if(i===21){
+    // 款式 21：❄️ 聖誕夢幻景深・人物融合（無硬邊方框，前景松枝/雪花/角色與人物重疊融合）
+    // 1. 柔焦邊緣氛圍漸層（中間全透明，四周柔和冷藍雪霧過渡）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(15,35,70,0)");
+    vig.addColorStop(0.72,"rgba(15,35,70,0.12)");
+    vig.addColorStop(1,"rgba(12,28,58,0.58)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+
+    // 2. 底部柔霧雪地漸層（讓人物下半身自然融入雪景與前景角色後方）
+    const snowMist=ctx.createLinearGradient(0,h*0.74,0,h);
+    snowMist.addColorStop(0,"rgba(240,249,255,0)");
+    snowMist.addColorStop(0.55,"rgba(224,242,254,0.48)");
+    snowMist.addColorStop(1,"rgba(248,250,252,0.92)");
+    ctx.fillStyle=snowMist;ctx.fillRect(0,h*0.74,w,h*0.26);
+
+    // 3. 頂部垂墜松枝花環與暖金燈串（自然垂落於人物頭頂上方）
+    ctx.save();
+    for(let x=-20;x<=w+20;x+=36){
+      const dip=Math.sin((x/w)*Math.PI)*36;
+      ctx.fillStyle=x%72===0?"#14532D":"#15803D";
+      ctx.beginPath();ctx.ellipse(x,18+dip,34,20,0.25,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#22C55E";
+      ctx.beginPath();ctx.ellipse(x+12,12+dip,22,12,-0.25,0,Math.PI*2);ctx.fill();
+    }
+    // 暖色串燈光暈
+    for(let x=48;x<=w-48;x+=88){
+      const dip=Math.sin((x/w)*Math.PI)*36;
+      const ly=34+dip;
+      const glow=ctx.createRadialGradient(x,ly,2,x,ly,24);
+      glow.addColorStop(0,"rgba(254,240,138,0.95)");
+      glow.addColorStop(0.4,"rgba(250,204,21,0.45)");
+      glow.addColorStop(1,"rgba(250,204,21,0)");
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,ly,24,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#FEF9C3";ctx.beginPath();ctx.arc(x,ly,6,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+
+    // 左右兩側垂吊聖誕彩球（避開正中央臉部，營造景深包圍感）
+    [[112,135,"#EF4444"],[205,98,"#FACC15"],[788,132,"#EC4899"],[695,96,"#38BDF8"]].forEach(([ox,oy,col])=>{
+      ctx.save();ctx.strokeStyle="rgba(253,224,71,0.85)";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(ox,20);ctx.lineTo(ox,oy);ctx.stroke();
+      ctx.fillStyle=col;ctx.beginPath();ctx.arc(ox,oy+18,18,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,0.65)";ctx.beginPath();ctx.arc(ox-5,oy+12,5,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+    drawHolly(ctx,64,64,1.0,-0.3);drawHolly(ctx,836,64,1.0,0.3);
+
+    // 4. 前景飄雪與柔焦光斑（部分落在人物周圍與肩膀前景）
+    [[86,280,18,0.7],[170,410,12,0.45],[795,295,20,0.75],[735,445,13,0.45],
+     [65,640,22,0.8],[835,630,20,0.8],[250,210,10,0.4],[660,225,11,0.4],
+     [310,890,14,0.55],[590,880,14,0.55]].forEach(([sx,sy,sr,al],idx)=>{
+      ctx.save();ctx.globalAlpha=al;drawSnowflake(ctx,sx,sy,sr,"#FFFFFF",idx*0.3);ctx.restore();
+    });
+
+    // 5. 左右前景角色與禮物（從邊緣探入人物前景）
+    drawReindeer(ctx,108,855,0.92,0.16);
+    drawChristmasTree(ctx,108,1050,1.28,-0.04);
+    drawSnowman(ctx,792,995,1.25,-0.08);
+    drawGiftBox(ctx,718,1100,72,"#EF4444","#FACC15",-0.1);
+    drawGiftBox(ctx,644,1118,54,"#22C55E","#FFFFFF",0.12);
+    drawCandyCane(ctx,836,835,0.92,0.28);
+
+    // 6. 底部半透明磨砂聖誕文字條
+    ctx.save();
+    ctx.fillStyle="rgba(255,255,255,0.72)";ctx.strokeStyle="rgba(250,204,21,0.85)";ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(245,1035,410,118,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"Merry Christmas",w/2,1082,"900 44px 'Comic Sans MS','PingFang TC',sans-serif","#B91C1C");
+    ctx.fillStyle="#15803D";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("❄️ "+getTodayDateStr()+" ❄️",w/2,1126);
+    ctx.restore();
+  }
   return c.toDataURL('image/png');
 }
 
-function addBtn(name,url,custom){
-  const btn=document.createElement('div');btn.className='frame-btn';btn.title=name;
-  const img=document.createElement('img');img.src=url;btn.appendChild(img);
-  btn.onclick=()=>{document.querySelectorAll('.frame-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');frameOverlay.src=url;};
-  if(custom){document.querySelector('.upload-btn').insertAdjacentElement('afterend',btn);btn.click();return btn;}
-  selectorContainer.appendChild(btn);return btn;
+let lastRenderedDate=getTodayDateStr(),activeBuiltInIndex=1,selectedFrameId="f1",currentPage=1;
+const PAGE_SIZE=4;
+const frameList=[];
+
+function selectFrameItem(item){
+  selectedFrameId=item.id;
+  activeBuiltInIndex=item.builtInIdx||0;
+  frameOverlay.src=item.url;
+  document.getElementById('selectedLabel').innerText="目前選擇："+item.name;
+  renderFramePage();
+}
+
+function renderFramePage(){
+  const totalPages=Math.max(1,Math.ceil(frameList.length/PAGE_SIZE));
+  if(currentPage>totalPages)currentPage=totalPages;
+  if(currentPage<1)currentPage=1;
+  const start=(currentPage-1)*PAGE_SIZE;
+  const pageItems=frameList.slice(start,start+PAGE_SIZE);
+  selectorContainer.innerHTML="";
+  pageItems.forEach(item=>{
+    const btn=document.createElement('div');
+    btn.className='frame-card'+(item.id===selectedFrameId?' active':'');
+    btn.title=item.name;
+    const img=document.createElement('img');img.src=item.url;btn.appendChild(img);
+    const lbl=document.createElement('div');lbl.className='card-label';lbl.innerText=item.name;btn.appendChild(lbl);
+    btn.onclick=()=>selectFrameItem(item);
+    selectorContainer.appendChild(btn);
+  });
+  document.getElementById('pageIndicator').innerText=`第 ${currentPage} / ${totalPages} 頁`;
+  document.getElementById('prevPageBtn').disabled=(currentPage<=1);
+  document.getElementById('nextPageBtn').disabled=(currentPage>=totalPages);
+}
+
+function changePage(delta){
+  currentPage+=delta;
+  renderFramePage();
+}
+
+function syncFrameDates(force=false){
+  const today=getTodayDateStr();
+  if(!force&&today===lastRenderedDate)return;
+  lastRenderedDate=today;
+  frameList.forEach(item=>{
+    if(item.builtInIdx){
+      item.url=makeFrame(item.builtInIdx);
+      if(item.id===selectedFrameId)frameOverlay.src=item.url;
+    }
+  });
+  renderFramePage();
 }
 
 function handleCustomFrames(e){
   const files=e.target.files;if(!files||!files.length)return;
-  Array.from(files).forEach(f=>{const r=new FileReader();r.onload=(ev)=>{addBtn(f.name,ev.target.result,true);statusText.innerText="✅ 已套用："+f.name;};r.readAsDataURL(f);});
+  Array.from(files).forEach(f=>{
+    const r=new FileReader();
+    r.onload=(ev)=>{
+      const item={id:"c_"+Date.now()+"_"+Math.random(),name:f.name,url:ev.target.result,builtInIdx:0};
+      frameList.push(item);
+      currentPage=Math.ceil(frameList.length/PAGE_SIZE);
+      selectFrameItem(item);
+    };
+    r.readAsDataURL(f);
+  });
   e.target.value="";
 }
 
-for(let i=1;i<=8;i++){const u=makeFrame(i),b=addBtn("樣式 "+i,u,false);if(i===1){b.classList.add('active');frameOverlay.src=u;}}
+const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合"];
+const frameOrder=[21,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+frameOrder.forEach(i=>{
+  frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:makeFrame(i),builtInIdx:i});
+});
+selectFrameItem(frameList[0]);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFrameDates();});
+setInterval(syncFrameDates,30000);
+
+function fitSelectGrid(){
+  const grid=document.getElementById('frameSelector');
+  if(!grid||grid.offsetParent===null)return;
+  const cols=(window.innerWidth>=640||(window.innerWidth>window.innerHeight&&window.innerHeight<=580))?4:2;
+  const rows=cols===4?1:2;
+  const gap=10,lblH=28;
+  const maxCardW=(grid.clientWidth-gap*(cols-1)-8)/cols;
+  const maxCardH=(grid.clientHeight-gap*(rows-1)-8)/rows;
+  const cardW=Math.min(maxCardW,(maxCardH-lblH)*3/4);
+  if(cardW>40){
+    grid.style.gridTemplateColumns=`repeat(${cols}, ${Math.floor(cardW)}px)`;
+    grid.style.justifyContent='center';
+  }
+}
+
+function fitBoothBox(){
+  const wrap=document.querySelector('.booth-wrapper'),box=document.querySelector('.booth-container');
+  if(!wrap||!box||wrap.offsetParent===null)return;
+  box.style.width="0px";
+  box.style.height="0px";
+  const cs=getComputedStyle(wrap);
+  const availW=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
+  const availH=wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2;
+  if(availW<=0||availH<=0)return;
+  let w=availW,h=w*4/3;
+  if(h>availH){h=availH;w=h*3/4;}
+  box.style.width=Math.floor(w)+"px";
+  box.style.height=Math.floor(h)+"px";
+}
+
+const boothWrapEl=document.querySelector('.booth-wrapper');
+const frameGridEl=document.getElementById('frameSelector');
+if(window.ResizeObserver){
+  if(boothWrapEl)new ResizeObserver(fitBoothBox).observe(boothWrapEl);
+  if(frameGridEl)new ResizeObserver(fitSelectGrid).observe(frameGridEl);
+}
+window.addEventListener('resize',()=>{fitSelectGrid();fitBoothBox();});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{fitSelectGrid();fitBoothBox();},150));
+requestAnimationFrame(fitSelectGrid);
+
+function enterCameraMode(){
+  syncFrameDates();
+  document.body.classList.add('booth-active');
+  document.getElementById('selectScreen').style.display='none';
+  document.getElementById('boothScreen').style.display='flex';
+  resetBooth();
+  requestAnimationFrame(fitBoothBox);
+  if(!video.srcObject)initCamera();
+  else startPreviewLoop();
+}
+
+function backToSelect(){
+  stopPreviewLoop();
+  toggleBeautyPanel(false);
+  resetBooth();
+  document.body.classList.remove('booth-active');
+  document.getElementById('boothScreen').style.display='none';
+  document.getElementById('selectScreen').style.display='flex';
+  requestAnimationFrame(fitSelectGrid);
+}
 
 async function initCamera(){
   statusText.innerText="⏳ 正在請求相機權限...";
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機（請用手機/平板加密網頁開啟）";return;}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-    video.srcObject=s;await video.play();camOverlay.style.display="none";statusText.innerText="請選擇或上傳外框並按下拍照";
+    video.srcObject=s;await video.play();camOverlay.style.display="none";statusText.innerText="✨ 站上頒獎台，準備好就按下拍照！";
+    startPreviewLoop();
   }catch(err){statusText.innerText="❌ 找不到鏡頭或權限被拒（"+err.name+"）";}
 }
 
 function startCountdown(){
+  toggleBeautyPanel(false);
   document.getElementById('snapBtn').disabled=true;
   let c=3;countdownEl.style.display='block';countdownEl.innerText=c;
   const t=setInterval(()=>{c--;if(c>0){countdownEl.innerText=c;return;}clearInterval(t);countdownEl.style.display='none';takePhoto();},1000);
 }
 
+/* ===== 皮膚美化引擎（參考 LiYing --skin-retouch 效果：磨皮 0.7 / 美白 0.8） ===== */
+const BEAUTY_PRESETS=[
+  {id:"off",name:"原圖關閉",retouch:0.00,whiten:0.00,rosy:0.00,clarity:0.00},
+  {id:"liying",name:"LiYing 經典",retouch:0.70,whiten:0.80,rosy:0.15,clarity:0.25},
+  {id:"natural",name:"自然清透",retouch:0.35,whiten:0.30,rosy:0.10,clarity:0.20},
+  {id:"korean",name:"韓系水光",retouch:0.65,whiten:0.75,rosy:0.25,clarity:0.20},
+  {id:"japanese",name:"日系柔焦",retouch:0.85,whiten:0.60,rosy:0.20,clarity:0.10},
+  {id:"men",name:"男生清爽",retouch:0.40,whiten:0.20,rosy:0.05,clarity:0.35}
+];
+let activePresetId="liying";
+let beautyParams={retouch:0.70,whiten:0.80,rosy:0.15,clarity:0.25};
+let splitCompareEnabled=false;
+let splitRatio=0.5;
+let previewRafId=null,lastPreviewTime=0;
+const previewCanvas=document.getElementById('previewCanvas');
+const pCtx=previewCanvas.getContext('2d',{willReadFrequently:true});
+const rawPreviewCanvas=document.createElement('canvas');
+const rawPCtx=rawPreviewCanvas.getContext('2d',{willReadFrequently:true});
+
+function renderBeautyPresets(){
+  const box=document.getElementById('beautyPresets');
+  if(!box)return;
+  box.innerHTML="";
+  BEAUTY_PRESETS.forEach(p=>{
+    const b=document.createElement('button');
+    b.type="button";
+    b.className="beauty-preset-btn"+(p.id===activePresetId?" active":"");
+    b.innerText=p.name;
+    b.onclick=()=>applyBeautyPreset(p.id);
+    box.appendChild(b);
+  });
+}
+
+function syncBeautyUI(){
+  document.getElementById('sliderRetouch').value=beautyParams.retouch.toFixed(2);
+  document.getElementById('sliderWhiten').value=beautyParams.whiten.toFixed(2);
+  document.getElementById('sliderRosy').value=beautyParams.rosy.toFixed(2);
+  document.getElementById('sliderClarity').value=beautyParams.clarity.toFixed(2);
+  document.getElementById('valRetouch').innerText=beautyParams.retouch.toFixed(2);
+  document.getElementById('valWhiten').innerText=beautyParams.whiten.toFixed(2);
+  document.getElementById('valRosy').innerText=beautyParams.rosy.toFixed(2);
+  document.getElementById('valClarity').innerText=beautyParams.clarity.toFixed(2);
+  const preset=BEAUTY_PRESETS.find(p=>p.id===activePresetId);
+  const label=preset?preset.name:"自訂微調";
+  document.getElementById('beautyPresetTag').innerText=label;
+  const btn=document.getElementById('beautyBtn');
+  if(btn)btn.innerText="✨ 美肌："+label;
+  const cmpBtn=document.getElementById('compareToggleBtn');
+  if(cmpBtn){
+    cmpBtn.innerText="👁️ 左右對比："+(splitCompareEnabled?"開":"關");
+    cmpBtn.classList.toggle('active',splitCompareEnabled);
+  }
+  const splitEl=document.getElementById('splitCompareOverlay');
+  if(splitEl){
+    splitEl.style.display=(splitCompareEnabled&&resultImage.style.display==='none'&&video.srcObject)?'block':'none';
+    document.getElementById('splitLine').style.left=(splitRatio*100).toFixed(1)+"%";
+  }
+  renderBeautyPresets();
+}
+
+function applyBeautyPreset(id){
+  const p=BEAUTY_PRESETS.find(item=>item.id===id);
+  if(!p)return;
+  activePresetId=p.id;
+  beautyParams={retouch:p.retouch,whiten:p.whiten,rosy:p.rosy,clarity:p.clarity};
+  syncBeautyUI();
+}
+
+function onBeautySliderChange(){
+  beautyParams={
+    retouch:parseFloat(document.getElementById('sliderRetouch').value),
+    whiten:parseFloat(document.getElementById('sliderWhiten').value),
+    rosy:parseFloat(document.getElementById('sliderRosy').value),
+    clarity:parseFloat(document.getElementById('sliderClarity').value)
+  };
+  const matched=BEAUTY_PRESETS.find(p=>
+    Math.abs(p.retouch-beautyParams.retouch)<0.01&&
+    Math.abs(p.whiten-beautyParams.whiten)<0.01&&
+    Math.abs(p.rosy-beautyParams.rosy)<0.01&&
+    Math.abs(p.clarity-beautyParams.clarity)<0.01
+  );
+  activePresetId=matched?matched.id:"custom";
+  syncBeautyUI();
+}
+
+function toggleBeautyPanel(forceState){
+  const panel=document.getElementById('beautyPanel');
+  if(!panel)return;
+  const next=typeof forceState==='boolean'?forceState:!panel.classList.contains('open');
+  panel.classList.toggle('open',next);
+  requestAnimationFrame(fitBoothBox);
+}
+
+function toggleSplitCompare(){
+  splitCompareEnabled=!splitCompareEnabled;
+  syncBeautyUI();
+}
+
+// 拖曳或點擊畫面調整左右對比分割線
+(function initSplitDrag(){
+  const box=document.querySelector('.booth-container');
+  if(!box)return;
+  let dragging=false;
+  const updateRatio=(clientX)=>{
+    const rect=box.getBoundingClientRect();
+    if(rect.width<=0)return;
+    splitRatio=Math.min(0.92,Math.max(0.08,(clientX-rect.left)/rect.width));
+    const line=document.getElementById('splitLine');
+    if(line)line.style.left=(splitRatio*100).toFixed(1)+"%";
+  };
+  box.addEventListener('pointerdown',e=>{
+    if(!splitCompareEnabled||resultImage.style.display==='block')return;
+    dragging=true;updateRatio(e.clientX);
+  });
+  window.addEventListener('pointermove',e=>{if(dragging)updateRatio(e.clientX);});
+  window.addEventListener('pointerup',()=>{dragging=false;});
+})();
+
+function smoothStepRange(v,a0,a1,b0,b1){
+  if(v<=a0||v>=b1)return 0;
+  if(v>=a1&&v<=b0)return 1;
+  if(v<a1)return (v-a0)/(a1-a0);
+  return (b1-v)/(b1-b0);
+}
+
+// O(W*H) 可分離滑動視窗模糊（兩次 pass 近似高斯低頻層）
+function fastBoxBlurRGBA(src,dst,tmp,w,h,radius){
+  const r=Math.max(1,radius|0),div=r*2+1;
+  // Horizontal pass: src -> tmp
+  for(let y=0;y<h;y++){
+    const rowOff=y*w*4;
+    let sr=0,sg=0,sb=0;
+    for(let k=-r;k<=r;k++){
+      const x=k<0?0:(k>=w?w-1:k);
+      const idx=rowOff+x*4;
+      sr+=src[idx];sg+=src[idx+1];sb+=src[idx+2];
+    }
+    for(let x=0;x<w;x++){
+      const out=rowOff+x*4;
+      tmp[out]=sr/div;tmp[out+1]=sg/div;tmp[out+2]=sb/div;tmp[out+3]=255;
+      const xAdd=x+r+1<w?x+r+1:w-1;
+      const xSub=x-r>=0?x-r:0;
+      const iAdd=rowOff+xAdd*4,iSub=rowOff+xSub*4;
+      sr+=src[iAdd]-src[iSub];
+      sg+=src[iAdd+1]-src[iSub+1];
+      sb+=src[iAdd+2]-src[iSub+2];
+    }
+  }
+  // Vertical pass: tmp -> dst
+  for(let x=0;x<w;x++){
+    let sr=0,sg=0,sb=0;
+    for(let k=-r;k<=r;k++){
+      const y=k<0?0:(k>=h?h-1:k);
+      const idx=(y*w+x)*4;
+      sr+=tmp[idx];sg+=tmp[idx+1];sb+=tmp[idx+2];
+    }
+    for(let y=0;y<h;y++){
+      const out=(y*w+x)*4;
+      dst[out]=sr/div;dst[out+1]=sg/div;dst[out+2]=sb/div;dst[out+3]=255;
+      const yAdd=y+r+1<h?y+r+1:h-1;
+      const ySub=y-r>=0?y-r:0;
+      const iAdd=(yAdd*w+x)*4,iSub=(ySub*w+x)*4;
+      sr+=tmp[iAdd]-tmp[iSub];
+      sg+=tmp[iAdd+1]-tmp[iSub+1];
+      sb+=tmp[iAdd+2]-tmp[iSub+2];
+    }
+  }
+}
+
+let _retouchBufs={len:0,tmp:null,blur:null,blur2:null};
+function applySkinRetouchToImageData(imgData,w,h,params,splitX=-1){
+  const {retouch,whiten,rosy,clarity}=params;
+  if(retouch<=0.001&&whiten<=0.001&&rosy<=0.001&&clarity<=0.001)return;
+  const data=imgData.data,len=data.length;
+  if(_retouchBufs.len!==len){
+    _retouchBufs={len,tmp:new Uint8ClampedArray(len),blur:new Uint8ClampedArray(len),blur2:new Uint8ClampedArray(len)};
+  }
+  const {tmp,blur,blur2}=_retouchBufs;
+  const radius=Math.max(2,Math.round(w*0.014));
+  fastBoxBlurRGBA(data,blur,tmp,w,h,radius);
+  fastBoxBlurRGBA(blur,blur2,tmp,w,h,Math.max(2,Math.round(radius*0.7)));
+
+  // 預先建立邊緣保留查找表與美白亮度曲線 LUT
+  const sigma=16+retouch*30,twoSig2=2*sigma*sigma;
+  const edgeLut=new Float32Array(256);
+  const whitenLut=new Float32Array(256);
+  const gamma=1-whiten*0.36;
+  for(let i=0;i<256;i++){
+    edgeLut[i]=Math.exp(-(i*i)/twoSig2);
+    const norm=i/255;
+    whitenLut[i]=Math.min(255,Math.pow(norm,gamma)*255+whiten*11*(1-norm));
+  }
+
+  const smoothStrength=retouch*0.88;
+  const clarityStrength=clarity*0.48;
+  const rosyBoost=rosy*15;
+
+  for(let y=0;y<h;y++){
+    const rowStart=y*w;
+    const xStart=splitX>=0?splitX:0;
+    for(let x=xStart;x<w;x++){
+      const i=(rowStart+x)*4;
+      const r=data[i],g=data[i+1],b=data[i+2];
+      const br=blur2[i],bg=blur2[i+1],bb=blur2[i+2];
+
+      // YCbCr 膚色偵測遮罩（平滑羽化，保護頭髮/眼睛/眉毛/背景）
+      const luma=0.299*r+0.587*g+0.114*b;
+      const cb=128-0.168736*r-0.331264*g+0.5*b;
+      const cr=128+0.5*r-0.418688*g-0.081312*b;
+      const lumaW=luma<=18?0:(luma>=48?1:(luma-18)/30);
+      const skinW=smoothStepRange(cb,72,84,122,134)*smoothStepRange(cr,130,138,168,180)*lumaW;
+
+      // 邊緣保留磨皮（高頻細節如睫毛、唇線、眼鏡框保留銳利）
+      const diff=((Math.abs(r-br)+Math.abs(g-bg)+Math.abs(b-bb))/3)|0;
+      const edgeKeep=edgeLut[diff>255?255:diff];
+      const mix=smoothStrength*skinW*edgeKeep;
+
+      let nr=r+(br-r)*mix;
+      let ng=g+(bg-g)*mix;
+      let nb=b+(bb-b)*mix;
+
+      // 美白提亮（主作用於膚色區域，並帶微幅全域過渡避免頸部色差）
+      if(whiten>0.001){
+        const wMix=whiten*(0.12+0.88*skinW);
+        const wr=whitenLut[nr<0?0:(nr>255?255:nr|0)];
+        const wg=whitenLut[ng<0?0:(ng>255?255:ng|0)];
+        const wb=whitenLut[nb<0?0:(nb>255?255:nb|0)];
+        nr=nr+(wr-nr)*(wMix/(whiten||1));
+        ng=ng+(wg-ng)*(wMix/(whiten||1));
+        nb=nb+(wb-nb)*(wMix/(whiten||1));
+      }
+
+      // 紅潤氣色
+      if(rosy>0.001&&skinW>0.01){
+        nr+=rosyBoost*skinW;
+        ng-=rosyBoost*0.22*skinW;
+        nb-=rosyBoost*0.18*skinW;
+      }
+
+      // 五官立體（非磨皮區域微銳化）
+      if(clarity>0.001){
+        const sharpW=clarityStrength*(1-edgeKeep*0.75);
+        nr+=(r-br)*sharpW;
+        ng+=(g-bg)*sharpW;
+        nb+=(b-bb)*sharpW;
+      }
+
+      data[i]=nr<0?0:(nr>255?255:nr);
+      data[i+1]=ng<0?0:(ng>255?255:ng);
+      data[i+2]=nb<0?0:(nb>255?255:nb);
+    }
+  }
+}
+
+function drawMirroredVideoToCtx(targetCtx,w,h){
+  targetCtx.save();targetCtx.translate(w,0);targetCtx.scale(-1,1);
+  const vw=video.videoWidth||3,vh=video.videoHeight||4;
+  const vr=vw/vh,tr=w/h;
+  let sx=0,sy=0,sw=vw,sh=vh;
+  if(vr>tr){sw=sh*tr;sx=(vw-sw)/2;}
+  else{sh=sw/tr;sy=(vh-sh)/2;}
+  targetCtx.drawImage(video,sx,sy,sw,sh,0,0,w,h);
+  targetCtx.restore();
+}
+
+function applyBeautyToCanvas(ctx,w,h){
+  const imgData=ctx.getImageData(0,0,w,h);
+  applySkinRetouchToImageData(imgData,w,h,beautyParams,-1);
+  ctx.putImageData(imgData,0,0);
+}
+
+function startPreviewLoop(){
+  if(previewRafId)return;
+  const pw=360,ph=480;
+  if(previewCanvas.width!==pw){previewCanvas.width=pw;previewCanvas.height=ph;}
+  if(rawPreviewCanvas.width!==pw){rawPreviewCanvas.width=pw;rawPreviewCanvas.height=ph;}
+  previewCanvas.style.display='block';
+  const step=(ts)=>{
+    if(!video.srcObject||document.getElementById('boothScreen').style.display==='none'){
+      previewRafId=null;return;
+    }
+    if(resultImage.style.display!=='block'&&video.readyState>=2&&ts-lastPreviewTime>=32){
+      lastPreviewTime=ts;
+      drawMirroredVideoToCtx(rawPCtx,pw,ph);
+      const imgData=rawPCtx.getImageData(0,0,pw,ph);
+      const splitX=splitCompareEnabled?Math.round(pw*splitRatio):-1;
+      applySkinRetouchToImageData(imgData,pw,ph,beautyParams,splitX);
+      pCtx.putImageData(imgData,0,0);
+    }
+    previewRafId=requestAnimationFrame(step);
+  };
+  previewRafId=requestAnimationFrame(step);
+}
+
+function stopPreviewLoop(){
+  if(previewRafId){cancelAnimationFrame(previewRafId);previewRafId=null;}
+  previewCanvas.style.display='none';
+}
+
+syncBeautyUI();
+
 function takePhoto(){
+  syncFrameDates();
+  document.getElementById('splitCompareOverlay').style.display='none';
   const w=900,h=1200;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
   if(video.srcObject){
-    ctx.save();ctx.translate(w,0);ctx.scale(-1,1);
-    const vr=(video.videoWidth||3)/(video.videoHeight||4),tr=w/h;
-    let sx=0,sy=0,sw=video.videoWidth,sh=video.videoHeight;
-    if(vr>tr){sw=sh*tr;sx=(video.videoWidth-sw)/2;}
-    else{sh=sw/tr;sy=(video.videoHeight-sh)/2;}
-    ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);ctx.restore();
+    drawMirroredVideoToCtx(ctx,w,h);
+    applyBeautyToCanvas(ctx,w,h);
   }else{
     ctx.fillStyle="#2c3e50";ctx.fillRect(0,0,w,h);ctx.fillStyle="#ecf0f1";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("測試模擬畫面（未偵測到鏡頭）",w/2,h/2);
   }
   ctx.drawImage(frameOverlay,0,0,w,h);
   const d=canvas.toDataURL('image/jpeg',0.9);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';selectorContainer.style.visibility='hidden';
+  document.getElementById('snapBtn').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
+  backupToDrive(d);
+}
+
+function getPhotoFilename(){
+  const n=new Date(),p=v=>String(v).padStart(2,"0");
+  return `土庫68週年_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}_${p(n.getHours())}${p(n.getMinutes())}${p(n.getSeconds())}.jpg`;
+}
+
+function downloadPhoto(){
+  if(!resultImage.src)return;
+  const a=document.createElement('a');
+  a.href=resultImage.src;
+  a.download=getPhotoFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function backupToDrive(b64){
+  if(!GAS_URL)return;
+  fetch(GAS_URL,{
+    method:"POST",
+    mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({image:b64,filename:getPhotoFilename()})
+  }).catch(()=>{});
 }
 
 async function uploadToCloud(b64){
   statusText.innerText="⏳ 正在產生專屬 QR Code，請稍候...";
   const fd=new FormData();fd.append("file",b64);fd.append("upload_preset",UPLOAD_PRESET);
-  const p=location.protocol+"//";
+  const p="https://";
   const api=[p+"api","cloudinary","com"].join(".")+"/v1_1/"+CLOUD_NAME+"/image/upload";
   try{
     const res=await fetch(api,{method:"POST",body:fd});const data=await res.json();
@@ -155,11 +1380,13 @@ async function uploadToCloud(b64){
 function openQrModal(){document.getElementById('qrModal').style.display='flex';}
 function closeQrModal(){document.getElementById('qrModal').style.display='none';}
 function resetBooth(){
-  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;
-  document.getElementById('retakeBtn').style.display='none';document.getElementById('qrBtn').style.display='none';
-  selectorContainer.style.visibility='visible';statusText.innerText="請選擇或上傳外框並按下拍照";
+  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('beautyBtn').style.display='inline-block';
+  document.getElementById('retakeBtn').style.display='none';document.getElementById('downloadBtn').style.display='none';document.getElementById('qrBtn').style.display='none';
+  if(video.srcObject)startPreviewLoop();
+  syncBeautyUI();
+  statusText.innerText=video.srcObject?"✨ 站上頒獎台，準備好就按下拍照！":"請點擊畫面中央啟動相機";
+  requestAnimationFrame(fitBoothBox);
 }
-initCamera();
 </script>
 </body>
 </html>
