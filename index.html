@@ -859,6 +859,193 @@ function makeFrame(i){
     ctx.fillText("❄️ "+getTodayDateStr()+" ❄️",w/2,1126);
     ctx.restore();
   }
+  if(i===22){
+    // 款式 22：🎅 變身聖誕老公公（人物臉部對準中央，頭頂聖誕帽 + 下巴蓬鬆白鬍子 + 聖誕老人大衣）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.42,w*0.24,w*0.5,h*0.48,w*0.76);
+    vig.addColorStop(0,"rgba(127,29,29,0)");
+    vig.addColorStop(0.74,"rgba(127,29,29,0.14)");
+    vig.addColorStop(1,"rgba(69,10,10,0.62)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+
+    // 聖誕老公公紅色大衣（從肩膀/胸口向下延伸）
+    ctx.save();
+    ctx.fillStyle="#DC2626";ctx.strokeStyle="#991B1B";ctx.lineWidth=6;
+    ctx.beginPath();
+    ctx.moveTo(95,h);ctx.quadraticCurveTo(115,725,295,695);
+    ctx.lineTo(605,695);ctx.quadraticCurveTo(785,725,805,h);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    // 黑色皮帶與金色大腰帶扣
+    ctx.fillStyle="#1E293B";ctx.fillRect(150,945,600,48);
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=10;ctx.strokeRect(395,930,110,78);
+    // 白色毛茸茸領口與大衣中線毛邊
+    ctx.fillStyle="#FFFFFF";
+    ctx.beginPath();ctx.roundRect(422,710,56,235,28);ctx.fill();
+    for(let kx=265;kx<=635;kx+=46){
+      ctx.beginPath();ctx.arc(kx,705+Math.sin((kx-265)/370*Math.PI)*24,36,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+
+    // 蓬鬆捲曲白色大鬍子（包圍下巴與臉頰下方，保留中間透明空間讓嘴唇與臉部清晰）
+    ctx.save();
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=3;
+    [[285,555,44],[335,625,52],[405,665,58],[450,675,62],[495,665,58],[565,625,52],[615,555,44]].forEach(([bx,by,br])=>{
+      ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });
+    // 內圈柔滑遮蓋讓鬍子蓬鬆連成一片
+    ctx.fillStyle="#FFFFFF";
+    ctx.beginPath();ctx.ellipse(450,645,148,72,0,0,Math.PI);ctx.fill();
+    ctx.restore();
+
+    // 頭頂大紅聖誕帽（帽沿在額頭上方 y≈225，帽尖往右垂墜）
+    ctx.save();
+    ctx.fillStyle="#DC2626";ctx.strokeStyle="#991B1B";ctx.lineWidth=5;
+    ctx.beginPath();
+    ctx.moveTo(240,235);ctx.quadraticCurveTo(330,48,545,68);
+    ctx.quadraticCurveTo(695,86,735,220);ctx.quadraticCurveTo(625,180,580,225);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    // 垂墜白毛球
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(732,232,42,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // 蓬鬆白色帽沿
+    for(let hx=248;hx<=652;hx+=45){
+      ctx.beginPath();ctx.arc(hx,232-Math.sin((hx-248)/404*Math.PI)*18,36,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    ctx.restore();
+
+    // 兩側禮物與雪花
+    drawGiftBox(ctx,128,1075,78,"#22C55E","#FACC15",-0.12);
+    drawGiftBox(ctx,772,1075,78,"#38BDF8","#F472B6",0.12);
+    [[82,340,20],[818,340,20],[115,590,16],[785,590,16]].forEach(([sx,sy,sr],idx)=>{
+      drawSnowflake(ctx,sx,sy,sr,"rgba(255,255,255,0.85)",idx*0.25);
+    });
+
+    // 底部標語
+    ctx.save();ctx.fillStyle="rgba(255,255,255,0.92)";ctx.strokeStyle="#FACC15";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(220,1035,460,115,26);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"HO HO HO! 聖誕老公公",w/2,1078,"900 38px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#B91C1C");
+    ctx.fillStyle="#15803D";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
+  }
+  if(i===23){
+    // 款式 23：🦌 變身可愛麋鹿（頭頂立體大鹿角＋毛絨鹿耳 + 焦糖棕斗篷＋大紅緞帶金鈴鐺）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.42,w*0.24,w*0.5,h*0.48,w*0.78);
+    vig.addColorStop(0,"rgba(30,27,75,0)");
+    vig.addColorStop(0.75,"rgba(30,27,75,0.16)");
+    vig.addColorStop(1,"rgba(15,23,42,0.62)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+
+    // 焦糖棕麋鹿毛絨斗篷
+    ctx.save();
+    ctx.fillStyle="#B45309";ctx.strokeStyle="#78350F";ctx.lineWidth=6;
+    ctx.beginPath();
+    ctx.moveTo(95,h);ctx.quadraticCurveTo(125,710,305,685);
+    ctx.lineTo(595,685);ctx.quadraticCurveTo(775,710,805,h);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    // 淺米色肚肚毛絨區
+    ctx.fillStyle="#FEF3C7";
+    ctx.beginPath();ctx.ellipse(450,960,170,220,0,0,Math.PI*2);ctx.fill();
+    // 大紅項圈與金色大鈴鐺
+    ctx.fillStyle="#EF4444";ctx.strokeStyle="#991B1B";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(275,672,350,48,24);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FACC15";ctx.strokeStyle="#CA8A04";ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(450,745,42,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#78350F";ctx.beginPath();ctx.arc(450,752,10,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#78350F";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(426,752);ctx.lineTo(474,752);ctx.stroke();
+    ctx.restore();
+
+    // 頭頂立體鹿角與毛絨鹿耳朵（落在頭頂上方 y≈70..265）
+    ctx.save();
+    [[-1],[1]].forEach(([sx])=>{
+      // 鹿耳
+      ctx.save();ctx.translate(450+sx*205,245);ctx.rotate(sx*0.42);
+      ctx.fillStyle="#B45309";ctx.beginPath();ctx.ellipse(0,0,62,28,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#FDE68A";ctx.beginPath();ctx.ellipse(0,2,42,16,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+      // 鹿角主幹與分枝
+      ctx.strokeStyle="#78350F";ctx.lineWidth=22;ctx.lineCap="round";ctx.lineJoin="round";
+      ctx.beginPath();
+      ctx.moveTo(450+sx*95,215);ctx.quadraticCurveTo(450+sx*130,130,450+sx*195,58);
+      ctx.moveTo(450+sx*125,155);ctx.lineTo(450+sx*72,92);
+      ctx.moveTo(450+sx*162,108);ctx.lineTo(450+sx*235,112);
+      ctx.stroke();
+      // 鹿角上掛閃亮彩球
+      ctx.fillStyle=sx<0?"#EF4444":"#22C55E";ctx.beginPath();ctx.arc(450+sx*195,78,16,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#FACC15";ctx.beginPath();ctx.arc(450+sx*72,108,14,0,Math.PI*2);ctx.fill();
+    });
+    drawHolly(ctx,450,205,1.15,0);
+    ctx.restore();
+
+    // 兩側腮紅星光與雪橇裝飾
+    drawStar(ctx,118,455,22,"#FACC15",0.2);drawStar(ctx,782,455,22,"#FACC15",-0.2);
+    drawSnowflake(ctx,88,280,20,"rgba(255,255,255,0.8)",0.1);
+    drawSnowflake(ctx,812,280,20,"rgba(255,255,255,0.8)",0.3);
+    drawGiftBox(ctx,128,1075,74,"#EC4899","#FACC15",-0.1);
+    drawGiftBox(ctx,772,1075,74,"#22C55E","#FFFFFF",0.1);
+
+    // 底部標語
+    ctx.save();ctx.fillStyle="rgba(255,251,235,0.92)";ctx.strokeStyle="#FACC15";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(220,1035,460,115,26);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"🦌 叮叮噹！可愛小麋鹿",w/2,1078,"900 38px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#B45309");
+    ctx.fillStyle="#DC2626";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
+  }
+  if(i===24){
+    // 款式 24：⛄ 變身胖嘟嘟雪人（頭頂紳士雪人高帽＋耳罩 + 雪白圓滾身體＋條紋圍巾＋樹枝小手）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.42,w*0.24,w*0.5,h*0.48,w*0.78);
+    vig.addColorStop(0,"rgba(14,116,144,0)");
+    vig.addColorStop(0.75,"rgba(14,116,144,0.16)");
+    vig.addColorStop(1,"rgba(12,74,110,0.58)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+
+    // 雪白圓滾滾雪人身體（胸口向下延伸）
+    ctx.save();
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#BAE6FD";ctx.lineWidth=8;
+    ctx.beginPath();ctx.ellipse(450,985,335,315,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // 三顆黑炭鈕扣
+    ctx.fillStyle="#1E293B";
+    [825,895,965].forEach(by=>{ctx.beginPath();ctx.arc(450,by,18,0,Math.PI*2);ctx.fill();});
+    // 樹枝手臂（左拿拐杖糖、右拿小禮物）
+    ctx.strokeStyle="#78350F";ctx.lineWidth=14;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(185,845);ctx.lineTo(72,725);ctx.moveTo(118,775);ctx.lineTo(95,710);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(715,845);ctx.lineTo(828,725);ctx.moveTo(782,775);ctx.lineTo(805,710);ctx.stroke();
+    drawCandyCane(ctx,72,715,0.95,-0.25);
+    drawGiftBox(ctx,818,735,62,"#EC4899","#FDE047",0.15);
+
+    // 紅黃條紋溫暖圍巾（圍繞脖子 y≈680..750）
+    ctx.fillStyle="#EF4444";ctx.strokeStyle="#B91C1C";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(245,672,410,64,32);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(515,718,76,175,18);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FACC15";
+    [295,365,435,505,575].forEach(sx=>{ctx.fillRect(sx,674,24,60);});
+    ctx.fillRect(517,775,72,22);ctx.fillRect(517,835,72,22);
+    ctx.restore();
+
+    // 頭頂雪人高禮帽＋冬青裝飾（落在額頭上方 y≈50..230）
+    ctx.save();
+    ctx.fillStyle="#1E293B";ctx.strokeStyle="#0F172A";ctx.lineWidth=5;
+    ctx.beginPath();ctx.roundRect(235,195,430,36,18);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(300,52,300,152,22);ctx.fill();ctx.stroke();
+    // 紅色帽帶與冬青葉
+    ctx.fillStyle="#EF4444";ctx.fillRect(300,162,300,32);
+    drawHolly(ctx,565,175,1.1,0.2);
+    // 兩側毛絨耳罩
+    ctx.fillStyle="#EF4444";
+    ctx.beginPath();ctx.ellipse(222,385,26,56,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(678,385,26,56,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+
+    // 飄落雪花
+    [[78,240,22],[822,240,22],[92,530,18],[808,530,18],[165,110,16],[735,110,16]].forEach(([sx,sy,sr],idx)=>{
+      drawSnowflake(ctx,sx,sy,sr,"rgba(255,255,255,0.9)",idx*0.2);
+    });
+
+    // 底部標語
+    ctx.save();ctx.fillStyle="rgba(224,242,254,0.94)";ctx.strokeStyle="#0284C7";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(220,1035,460,115,26);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"⛄ 我是快樂小雪人！",w/2,1078,"900 40px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#0369A1");
+    ctx.fillStyle="#0284C7";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
+  }
   return c.toDataURL('image/png');
 }
 
@@ -928,8 +1115,8 @@ function handleCustomFrames(e){
   e.target.value="";
 }
 
-const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合"];
-const frameOrder=[21,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","🎅 變身聖誕老公公","🦌 變身可愛麋鹿","⛄ 變身胖嘟嘟雪人"];
+const frameOrder=[22,23,24,21,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
 frameOrder.forEach(i=>{
   frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:makeFrame(i),builtInIdx:i});
 });
