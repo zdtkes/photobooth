@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <title>🏆 閩語闖關頒獎台｜榮譽證書照相館</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous" defer></script>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{margin:0;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 0%,rgba(255,217,61,.22),transparent 55%),linear-gradient(165deg,#1b1638 0%,#2c225a 55%,#16102c 100%);color:#fff;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;overflow:hidden}
@@ -91,9 +92,9 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
 @media(orientation:landscape) and (min-width:640px){
   body.booth-active .bottom-panel{width:256px;padding:10px 12px}
 }
-/* 美肌預設與微調面板 */
-#beautyPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.9);border:1px solid rgba(255,217,61,.35);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
-#beautyPanel.open{display:block}
+/* 美肌預設與微調面板 & 變身秀面板 */
+#beautyPanel,#arPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.9);border:1px solid rgba(255,217,61,.35);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#beautyPanel.open,#arPanel.open{display:block}
 .beauty-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;font-weight:bold;color:#ffd93d}
 .beauty-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 .beauty-preset-btn{padding:5px 9px;font-size:11px;font-weight:bold;border-radius:999px;background:rgba(255,255,255,.1);color:#eee;border:1px solid rgba(255,255,255,.2);box-shadow:none;line-height:1.2}
@@ -190,9 +191,22 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
           <button class="beauty-mini-btn" onclick="toggleBeautyPanel(false)">收合 ▾</button>
         </div>
       </div>
+      <div id="arPanel">
+        <div class="beauty-panel-head">
+          <span>🎭 變身秀（多人臉部即時追蹤）</span>
+          <span id="arDetectBadge" style="color:#7dd3fc;font-weight:normal">待機中</span>
+        </div>
+        <div class="beauty-presets" id="arModes"></div>
+        <div class="beauty-panel-actions">
+          <button class="beauty-mini-btn" onclick="setArMode('party')">🎉 聖誕派對</button>
+          <button class="beauty-mini-btn" onclick="setArMode('off')">✕ 關閉變身</button>
+          <button class="beauty-mini-btn" onclick="toggleArPanel(false)">收合 ▾</button>
+        </div>
+      </div>
       <div class="controls">
         <button id="backBtn" class="secondary" onclick="backToSelect()">⬅️ 重選相框</button>
         <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
+        <button id="arBtn" onclick="toggleArPanel()">🎭 變身秀：關</button>
         <button id="snapBtn" class="primary-pink" onclick="startCountdown()">📸 開始拍照</button>
         <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none">🔄 重拍一張</button>
         <button id="downloadBtn" onclick="downloadPhoto()" style="display:none">💾 下載照片</button>
@@ -860,190 +874,173 @@ function makeFrame(i){
     ctx.restore();
   }
   if(i===22){
-    // 款式 22：🎅 變身聖誕老公公（人物臉部對準中央，頭頂聖誕帽 + 下巴蓬鬆白鬍子 + 聖誕老人大衣）
-    const vig=ctx.createRadialGradient(w*0.5,h*0.42,w*0.24,w*0.5,h*0.48,w*0.76);
-    vig.addColorStop(0,"rgba(127,29,29,0)");
-    vig.addColorStop(0.74,"rgba(127,29,29,0.14)");
-    vig.addColorStop(1,"rgba(69,10,10,0.62)");
+    // 款式 22：✨ 金色星光聖誕樹景深（融合式：翠綠暖金光暈＋雙聖誕樹＋香檳金星光）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(6,78,59,0)");
+    vig.addColorStop(0.7,"rgba(6,78,59,0.14)");
+    vig.addColorStop(1,"rgba(2,44,34,0.62)");
     ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
 
-    // 聖誕老公公紅色大衣（從肩膀/胸口向下延伸）
+    const botMist=ctx.createLinearGradient(0,h*0.76,0,h);
+    botMist.addColorStop(0,"rgba(254,243,199,0)");
+    botMist.addColorStop(0.6,"rgba(254,243,199,0.32)");
+    botMist.addColorStop(1,"rgba(254,249,195,0.78)");
+    ctx.fillStyle=botMist;ctx.fillRect(0,h*0.76,w,h*0.24);
+
+    // 頂部金色星光串燈弧線
     ctx.save();
-    ctx.fillStyle="#DC2626";ctx.strokeStyle="#991B1B";ctx.lineWidth=6;
-    ctx.beginPath();
-    ctx.moveTo(95,h);ctx.quadraticCurveTo(115,725,295,695);
-    ctx.lineTo(605,695);ctx.quadraticCurveTo(785,725,805,h);ctx.closePath();
-    ctx.fill();ctx.stroke();
-    // 黑色皮帶與金色大腰帶扣
-    ctx.fillStyle="#1E293B";ctx.fillRect(150,945,600,48);
-    ctx.strokeStyle="#FACC15";ctx.lineWidth=10;ctx.strokeRect(395,930,110,78);
-    // 白色毛茸茸領口與大衣中線毛邊
-    ctx.fillStyle="#FFFFFF";
-    ctx.beginPath();ctx.roundRect(422,710,56,235,28);ctx.fill();
-    for(let kx=265;kx<=635;kx+=46){
-      ctx.beginPath();ctx.arc(kx,705+Math.sin((kx-265)/370*Math.PI)*24,36,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(250,204,21,0.75)";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.moveTo(0,48);ctx.quadraticCurveTo(w*0.5,125,w,48);ctx.stroke();
+    for(let x=65;x<=w-65;x+=95){
+      const t=x/w;const ly=48+Math.sin(t*Math.PI)*48;
+      const g=ctx.createRadialGradient(x,ly,2,x,ly,28);
+      g.addColorStop(0,"rgba(254,240,138,0.95)");g.addColorStop(0.45,"rgba(250,204,21,0.35)");g.addColorStop(1,"rgba(250,204,21,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,ly,28,0,Math.PI*2);ctx.fill();
+      drawStar(ctx,x,ly,11,"#FEF08A",t);
     }
     ctx.restore();
 
-    // 蓬鬆捲曲白色大鬍子（包圍下巴與臉頰下方，保留中間透明空間讓嘴唇與臉部清晰）
-    ctx.save();
-    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=3;
-    [[285,555,44],[335,625,52],[405,665,58],[450,675,62],[495,665,58],[565,625,52],[615,555,44]].forEach(([bx,by,br])=>{
-      ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.stroke();
-    });
-    // 內圈柔滑遮蓋讓鬍子蓬鬆連成一片
-    ctx.fillStyle="#FFFFFF";
-    ctx.beginPath();ctx.ellipse(450,645,148,72,0,0,Math.PI);ctx.fill();
-    ctx.restore();
-
-    // 頭頂大紅聖誕帽（帽沿在額頭上方 y≈225，帽尖往右垂墜）
-    ctx.save();
-    ctx.fillStyle="#DC2626";ctx.strokeStyle="#991B1B";ctx.lineWidth=5;
-    ctx.beginPath();
-    ctx.moveTo(240,235);ctx.quadraticCurveTo(330,48,545,68);
-    ctx.quadraticCurveTo(695,86,735,220);ctx.quadraticCurveTo(625,180,580,225);
-    ctx.closePath();ctx.fill();ctx.stroke();
-    // 垂墜白毛球
-    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(732,232,42,0,Math.PI*2);ctx.fill();ctx.stroke();
-    // 蓬鬆白色帽沿
-    for(let hx=248;hx<=652;hx+=45){
-      ctx.beginPath();ctx.arc(hx,232-Math.sin((hx-248)/404*Math.PI)*18,36,0,Math.PI*2);ctx.fill();ctx.stroke();
-    }
-    ctx.restore();
-
-    // 兩側禮物與雪花
-    drawGiftBox(ctx,128,1075,78,"#22C55E","#FACC15",-0.12);
-    drawGiftBox(ctx,772,1075,78,"#38BDF8","#F472B6",0.12);
-    [[82,340,20],[818,340,20],[115,590,16],[785,590,16]].forEach(([sx,sy,sr],idx)=>{
-      drawSnowflake(ctx,sx,sy,sr,"rgba(255,255,255,0.85)",idx*0.25);
+    // 暖金散景光斑（Bokeh）
+    [[82,220,26,0.32],[155,340,18,0.22],[818,240,28,0.34],[745,380,16,0.22],[92,620,22,0.28],[808,610,24,0.28]].forEach(([bx,by,br,al])=>{
+      ctx.save();ctx.fillStyle=`rgba(253,224,71,${al})`;ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.restore();
     });
 
-    // 底部標語
-    ctx.save();ctx.fillStyle="rgba(255,255,255,0.92)";ctx.strokeStyle="#FACC15";ctx.lineWidth=4;
-    ctx.beginPath();ctx.roundRect(220,1035,460,115,26);ctx.fill();ctx.stroke();
-    drawMarkerText(ctx,"HO HO HO! 聖誕老公公",w/2,1078,"900 38px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#B91C1C");
-    ctx.fillStyle="#15803D";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    // 左右前景聖誕樹與禮物堆
+    drawChristmasTree(ctx,118,1035,1.32,-0.04);
+    drawChristmasTree(ctx,782,1035,1.32,0.04);
+    drawGiftBox(ctx,212,1112,56,"#EF4444","#FACC15",-0.1);
+    drawGiftBox(ctx,688,1112,56,"#38BDF8","#FFFFFF",0.1);
+
+    ctx.save();ctx.fillStyle="rgba(255,251,235,0.82)";ctx.strokeStyle="#FACC15";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.roundRect(248,1036,404,112,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"✨ Golden X'mas ✨",w/2,1080,"900 42px 'Comic Sans MS','PingFang TC',sans-serif","#065F46");
+    ctx.fillStyle="#B45309";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
   }
   if(i===23){
-    // 款式 23：🦌 變身可愛麋鹿（頭頂立體大鹿角＋毛絨鹿耳 + 焦糖棕斗篷＋大紅緞帶金鈴鐺）
-    const vig=ctx.createRadialGradient(w*0.5,h*0.42,w*0.24,w*0.5,h*0.48,w*0.78);
-    vig.addColorStop(0,"rgba(30,27,75,0)");
-    vig.addColorStop(0.75,"rgba(30,27,75,0.16)");
-    vig.addColorStop(1,"rgba(15,23,42,0.62)");
+    // 款式 23：🧦 暖爐壁爐聖誕夜（融合式：暖橘紅壁爐光暈＋頂部垂掛聖誕襪＋禮物糖果）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.25,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(124,45,18,0)");
+    vig.addColorStop(0.72,"rgba(124,45,18,0.16)");
+    vig.addColorStop(1,"rgba(69,10,10,0.64)");
     ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
 
-    // 焦糖棕麋鹿毛絨斗篷
+    // 頂部木質壁爐樑與垂掛紅綠聖誕襪
     ctx.save();
-    ctx.fillStyle="#B45309";ctx.strokeStyle="#78350F";ctx.lineWidth=6;
-    ctx.beginPath();
-    ctx.moveTo(95,h);ctx.quadraticCurveTo(125,710,305,685);
-    ctx.lineTo(595,685);ctx.quadraticCurveTo(775,710,805,h);ctx.closePath();
-    ctx.fill();ctx.stroke();
-    // 淺米色肚肚毛絨區
-    ctx.fillStyle="#FEF3C7";
-    ctx.beginPath();ctx.ellipse(450,960,170,220,0,0,Math.PI*2);ctx.fill();
-    // 大紅項圈與金色大鈴鐺
-    ctx.fillStyle="#EF4444";ctx.strokeStyle="#991B1B";ctx.lineWidth=4;
-    ctx.beginPath();ctx.roundRect(275,672,350,48,24);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#FACC15";ctx.strokeStyle="#CA8A04";ctx.lineWidth=5;
-    ctx.beginPath();ctx.arc(450,745,42,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#78350F";ctx.beginPath();ctx.arc(450,752,10,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#78350F";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(426,752);ctx.lineTo(474,752);ctx.stroke();
-    ctx.restore();
-
-    // 頭頂立體鹿角與毛絨鹿耳朵（落在頭頂上方 y≈70..265）
-    ctx.save();
-    [[-1],[1]].forEach(([sx])=>{
-      // 鹿耳
-      ctx.save();ctx.translate(450+sx*205,245);ctx.rotate(sx*0.42);
-      ctx.fillStyle="#B45309";ctx.beginPath();ctx.ellipse(0,0,62,28,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#FDE68A";ctx.beginPath();ctx.ellipse(0,2,42,16,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#78350F";ctx.fillRect(0,0,w,36);
+    ctx.fillStyle="#92400E";ctx.fillRect(0,30,w,10);
+    [[118,"#EF4444","#FFFFFF"],[245,"#22C55E","#FEF08A"],[655,"#22C55E","#FEF08A"],[782,"#EF4444","#FFFFFF"]].forEach(([sx,col,cuff])=>{
+      ctx.save();ctx.translate(sx,44);
+      ctx.fillStyle=col;ctx.strokeStyle="#7F1D1D";ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(-20,0,40,68,12);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(-20,46,60,34,17);ctx.fill();ctx.stroke();
+      ctx.fillStyle=cuff;ctx.beginPath();ctx.roundRect(-24,-6,48,22,8);ctx.fill();
       ctx.restore();
-      // 鹿角主幹與分枝
-      ctx.strokeStyle="#78350F";ctx.lineWidth=22;ctx.lineCap="round";ctx.lineJoin="round";
-      ctx.beginPath();
-      ctx.moveTo(450+sx*95,215);ctx.quadraticCurveTo(450+sx*130,130,450+sx*195,58);
-      ctx.moveTo(450+sx*125,155);ctx.lineTo(450+sx*72,92);
-      ctx.moveTo(450+sx*162,108);ctx.lineTo(450+sx*235,112);
-      ctx.stroke();
-      // 鹿角上掛閃亮彩球
-      ctx.fillStyle=sx<0?"#EF4444":"#22C55E";ctx.beginPath();ctx.arc(450+sx*195,78,16,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#FACC15";ctx.beginPath();ctx.arc(450+sx*72,108,14,0,Math.PI*2);ctx.fill();
     });
-    drawHolly(ctx,450,205,1.15,0);
+    drawHolly(ctx,450,42,1.15,0);
     ctx.restore();
 
-    // 兩側腮紅星光與雪橇裝飾
-    drawStar(ctx,118,455,22,"#FACC15",0.2);drawStar(ctx,782,455,22,"#FACC15",-0.2);
-    drawSnowflake(ctx,88,280,20,"rgba(255,255,255,0.8)",0.1);
-    drawSnowflake(ctx,812,280,20,"rgba(255,255,255,0.8)",0.3);
-    drawGiftBox(ctx,128,1075,74,"#EC4899","#FACC15",-0.1);
-    drawGiftBox(ctx,772,1075,74,"#22C55E","#FFFFFF",0.1);
+    // 底部暖爐火光漸層＋禮物拐杖糖
+    const warmBot=ctx.createLinearGradient(0,h*0.75,0,h);
+    warmBot.addColorStop(0,"rgba(254,215,170,0)");
+    warmBot.addColorStop(0.6,"rgba(251,146,60,0.28)");
+    warmBot.addColorStop(1,"rgba(154,52,18,0.72)");
+    ctx.fillStyle=warmBot;ctx.fillRect(0,h*0.75,w,h*0.25);
 
-    // 底部標語
-    ctx.save();ctx.fillStyle="rgba(255,251,235,0.92)";ctx.strokeStyle="#FACC15";ctx.lineWidth=4;
-    ctx.beginPath();ctx.roundRect(220,1035,460,115,26);ctx.fill();ctx.stroke();
-    drawMarkerText(ctx,"🦌 叮叮噹！可愛小麋鹿",w/2,1078,"900 38px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#B45309");
-    ctx.fillStyle="#DC2626";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    drawCandyCane(ctx,88,925,1.0,-0.25);
+    drawGiftBox(ctx,130,1075,78,"#22C55E","#FACC15",-0.1);
+    drawGiftBox(ctx,215,1108,54,"#EC4899","#FFFFFF",0.12);
+    drawGiftBox(ctx,770,1075,78,"#EF4444","#FACC15",0.1);
+    drawSnowman(ctx,795,935,0.88,-0.08);
+    [[64,450,18],[836,450,18]].forEach(([sx,sy,sr])=>drawStar(ctx,sx,sy,sr,"rgba(253,224,71,0.75)",0.2));
+
+    ctx.save();ctx.fillStyle="rgba(255,247,237,0.86)";ctx.strokeStyle="#EA580C";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.roundRect(245,1036,410,112,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"🔥 Cozy Christmas",w/2,1080,"900 42px 'Comic Sans MS','PingFang TC',sans-serif","#9A3412");
+    ctx.fillStyle="#15803D";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
   }
   if(i===24){
-    // 款式 24：⛄ 變身胖嘟嘟雪人（頭頂紳士雪人高帽＋耳罩 + 雪白圓滾身體＋條紋圍巾＋樹枝小手）
-    const vig=ctx.createRadialGradient(w*0.5,h*0.42,w*0.24,w*0.5,h*0.48,w*0.78);
-    vig.addColorStop(0,"rgba(14,116,144,0)");
-    vig.addColorStop(0.75,"rgba(14,116,144,0.16)");
-    vig.addColorStop(1,"rgba(12,74,110,0.58)");
+    // 款式 24：🛷 奇幻雪夜極光雪橇（融合式：極光紫綠夜空＋飛天麋鹿雪橇＋雪地松林剪影）
+    const aurora=ctx.createLinearGradient(0,0,w,h*0.42);
+    aurora.addColorStop(0,"rgba(16,185,129,0.42)");
+    aurora.addColorStop(0.5,"rgba(99,102,241,0.34)");
+    aurora.addColorStop(1,"rgba(168,85,247,0.42)");
+    ctx.fillStyle=aurora;ctx.fillRect(0,0,w,h*0.42);
+    // 將極光下方平滑淡出至完全透明
+    ctx.save();ctx.globalCompositeOperation="destination-out";
+    const fadeOut=ctx.createLinearGradient(0,h*0.08,0,h*0.42);
+    fadeOut.addColorStop(0,"rgba(0,0,0,0)");fadeOut.addColorStop(1,"rgba(0,0,0,1)");
+    ctx.fillStyle=fadeOut;ctx.fillRect(0,h*0.08,w,h*0.35);ctx.restore();
+
+    const vig=ctx.createRadialGradient(w*0.5,h*0.46,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(15,23,42,0)");vig.addColorStop(0.75,"rgba(15,23,42,0.18)");vig.addColorStop(1,"rgba(15,23,42,0.65)");
     ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
 
-    // 雪白圓滾滾雪人身體（胸口向下延伸）
-    ctx.save();
-    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#BAE6FD";ctx.lineWidth=8;
-    ctx.beginPath();ctx.ellipse(450,985,335,315,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-    // 三顆黑炭鈕扣
-    ctx.fillStyle="#1E293B";
-    [825,895,965].forEach(by=>{ctx.beginPath();ctx.arc(450,by,18,0,Math.PI*2);ctx.fill();});
-    // 樹枝手臂（左拿拐杖糖、右拿小禮物）
-    ctx.strokeStyle="#78350F";ctx.lineWidth=14;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(185,845);ctx.lineTo(72,725);ctx.moveTo(118,775);ctx.lineTo(95,710);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(715,845);ctx.lineTo(828,725);ctx.moveTo(782,775);ctx.lineTo(805,710);ctx.stroke();
-    drawCandyCane(ctx,72,715,0.95,-0.25);
-    drawGiftBox(ctx,818,735,62,"#EC4899","#FDE047",0.15);
+    // 右上角飛天麋鹿與聖誕雪橇
+    drawSantaSleigh(ctx,745,112,0.88,-0.12);
+    drawReindeer(ctx,585,96,0.58,-0.15);
+    // 左上角金色彎月與星星
+    ctx.save();ctx.fillStyle="#FEF08A";ctx.beginPath();ctx.arc(98,92,36,0,Math.PI*2);ctx.fill();
+    ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(114,82,32,0,Math.PI*2);ctx.fill();ctx.restore();
+    [[210,64,16],[340,48,12],[460,58,14],[80,320,16],[820,340,18]].forEach(([sx,sy,sr],idx)=>drawStar(ctx,sx,sy,sr,"#FEF08A",idx*0.3));
 
-    // 紅黃條紋溫暖圍巾（圍繞脖子 y≈680..750）
-    ctx.fillStyle="#EF4444";ctx.strokeStyle="#B91C1C";ctx.lineWidth=4;
-    ctx.beginPath();ctx.roundRect(245,672,410,64,32);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.roundRect(515,718,76,175,18);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#FACC15";
-    [295,365,435,505,575].forEach(sx=>{ctx.fillRect(sx,674,24,60);});
-    ctx.fillRect(517,775,72,22);ctx.fillRect(517,835,72,22);
-    ctx.restore();
+    // 底部銀白雪地與飄雪
+    const snowBot=ctx.createLinearGradient(0,h*0.76,0,h);
+    snowBot.addColorStop(0,"rgba(224,242,254,0)");
+    snowBot.addColorStop(0.6,"rgba(186,230,253,0.45)");
+    snowBot.addColorStop(1,"rgba(240,249,255,0.88)");
+    ctx.fillStyle=snowBot;ctx.fillRect(0,h*0.76,w,h*0.24);
+    [[92,580,20,0.7],[808,580,20,0.7],[155,820,14,0.5],[745,820,14,0.5]].forEach(([sx,sy,sr,al],idx)=>{
+      ctx.save();ctx.globalAlpha=al;drawSnowflake(ctx,sx,sy,sr,"#FFFFFF",idx*0.2);ctx.restore();
+    });
+    drawReindeer(ctx,128,1048,1.02,0.1);
+    drawChristmasTree(ctx,782,1048,1.22,0);
 
-    // 頭頂雪人高禮帽＋冬青裝飾（落在額頭上方 y≈50..230）
-    ctx.save();
-    ctx.fillStyle="#1E293B";ctx.strokeStyle="#0F172A";ctx.lineWidth=5;
-    ctx.beginPath();ctx.roundRect(235,195,430,36,18);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.roundRect(300,52,300,152,22);ctx.fill();ctx.stroke();
-    // 紅色帽帶與冬青葉
-    ctx.fillStyle="#EF4444";ctx.fillRect(300,162,300,32);
-    drawHolly(ctx,565,175,1.1,0.2);
-    // 兩側毛絨耳罩
-    ctx.fillStyle="#EF4444";
-    ctx.beginPath();ctx.ellipse(222,385,26,56,0,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.ellipse(678,385,26,56,0,0,Math.PI*2);ctx.fill();
-    ctx.restore();
+    ctx.save();ctx.fillStyle="rgba(30,27,75,0.78)";ctx.strokeStyle="#7DD3FC";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.roundRect(245,1036,410,112,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"❄️ Silent Night ❄️",w/2,1080,"900 42px 'Comic Sans MS','PingFang TC',sans-serif","#FEF08A");
+    ctx.fillStyle="#BAE6FD";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
+  }
+  if(i===25){
+    // 款式 25：🎀 粉紅甜美雪花派對（融合式：夢幻草莓粉光暈＋蝴蝶結＋甜美禮物雪人）
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(190,24,93,0)");
+    vig.addColorStop(0.72,"rgba(244,114,182,0.16)");
+    vig.addColorStop(1,"rgba(157,23,77,0.54)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
 
-    // 飄落雪花
-    [[78,240,22],[822,240,22],[92,530,18],[808,530,18],[165,110,16],[735,110,16]].forEach(([sx,sy,sr],idx)=>{
-      drawSnowflake(ctx,sx,sy,sr,"rgba(255,255,255,0.9)",idx*0.2);
+    const pinkBot=ctx.createLinearGradient(0,h*0.76,0,h);
+    pinkBot.addColorStop(0,"rgba(253,242,248,0)");
+    pinkBot.addColorStop(0.6,"rgba(251,207,232,0.42)");
+    pinkBot.addColorStop(1,"rgba(253,242,248,0.88)");
+    ctx.fillStyle=pinkBot;ctx.fillRect(0,h*0.76,w,h*0.24);
+
+    // 頂部甜美粉紅蝴蝶結與垂吊銀粉彩球
+    drawBow(ctx,118,86,-0.25,"#F472B6");
+    drawBow(ctx,782,86,0.25,"#F472B6");
+    [[240,105,"#F9A8D4"],[660,105,"#FDE047"]].forEach(([ox,oy,col])=>{
+      ctx.save();ctx.strokeStyle="rgba(255,255,255,0.85)";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(ox,0);ctx.lineTo(ox,oy);ctx.stroke();
+      ctx.fillStyle=col;ctx.beginPath();ctx.arc(ox,oy+16,16,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,0.7)";ctx.beginPath();ctx.arc(ox-4,oy+11,4,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+    [[75,310,20,0.75],[825,310,20,0.75],[95,620,16,0.6],[805,620,16,0.6]].forEach(([sx,sy,sr,al],idx)=>{
+      ctx.save();ctx.globalAlpha=al;drawSnowflake(ctx,sx,sy,sr,"#FFFFFF",idx*0.25);ctx.restore();
     });
 
-    // 底部標語
-    ctx.save();ctx.fillStyle="rgba(224,242,254,0.94)";ctx.strokeStyle="#0284C7";ctx.lineWidth=4;
-    ctx.beginPath();ctx.roundRect(220,1035,460,115,26);ctx.fill();ctx.stroke();
-    drawMarkerText(ctx,"⛄ 我是快樂小雪人！",w/2,1078,"900 40px 'DFKai-SB','BiauKai','PingFang TC',sans-serif","#0369A1");
-    ctx.fillStyle="#0284C7";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    // 左右甜美雪人與粉嫩禮物
+    drawSnowman(ctx,118,1015,1.18,0.06);
+    drawGiftBox(ctx,778,1055,76,"#F472B6","#FFFFFF",0.1);
+    drawGiftBox(ctx,692,1095,56,"#A78BFA","#FEF08A",-0.12);
+    drawCandyCane(ctx,832,860,0.9,0.22);
+
+    ctx.save();ctx.fillStyle="rgba(255,255,255,0.84)";ctx.strokeStyle="#F472B6";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.roundRect(245,1036,410,112,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"🎀 Sweet X'mas 🎀",w/2,1080,"900 42px 'Comic Sans MS','PingFang TC',sans-serif","#BE185D");
+    ctx.fillStyle="#DB2777";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
   }
   return c.toDataURL('image/png');
@@ -1115,8 +1112,8 @@ function handleCustomFrames(e){
   e.target.value="";
 }
 
-const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","🎅 變身聖誕老公公","🦌 變身可愛麋鹿","⛄ 變身胖嘟嘟雪人"];
-const frameOrder=[22,23,24,21,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","✨ 金色星光聖誕樹景深","🧦 暖爐壁爐聖誕夜","🛷 奇幻雪夜極光雪橇","🎀 粉紅甜美雪花派對"];
+const frameOrder=[21,22,23,24,25,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
 frameOrder.forEach(i=>{
   frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:makeFrame(i),builtInIdx:i});
 });
@@ -1178,6 +1175,7 @@ function enterCameraMode(){
 function backToSelect(){
   stopPreviewLoop();
   toggleBeautyPanel(false);
+  toggleArPanel(false);
   resetBooth();
   document.body.classList.remove('booth-active');
   document.getElementById('boothScreen').style.display='none';
@@ -1197,6 +1195,7 @@ async function initCamera(){
 
 function startCountdown(){
   toggleBeautyPanel(false);
+  toggleArPanel(false);
   document.getElementById('snapBtn').disabled=true;
   let c=3;countdownEl.style.display='block';countdownEl.innerText=c;
   const t=setInterval(()=>{c--;if(c>0){countdownEl.innerText=c;return;}clearInterval(t);countdownEl.style.display='none';takePhoto();},1000);
@@ -1291,6 +1290,7 @@ function toggleBeautyPanel(forceState){
   const panel=document.getElementById('beautyPanel');
   if(!panel)return;
   const next=typeof forceState==='boolean'?forceState:!panel.classList.contains('open');
+  if(next){const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');}
   panel.classList.toggle('open',next);
   requestAnimationFrame(fitBoothBox);
 }
@@ -1473,6 +1473,316 @@ function applyBeautyToCanvas(ctx,w,h){
   ctx.putImageData(imgData,0,0);
 }
 
+/* ===== Meet 風格多人臉部偵測 AR 變身秀 ===== */
+const AR_MODES=[
+  {id:"off",name:"關閉"},
+  {id:"party",name:"🎉 聖誕派對（多人輪流變身）"},
+  {id:"santa",name:"🎅 全員聖誕老人"},
+  {id:"reindeer",name:"🦌 全員可愛麋鹿"},
+  {id:"snowman",name:"⛄ 全員小雪人"},
+  {id:"elf",name:"🧝 全員小精靈"}
+];
+const AR_PARTY_ROLES=["santa","reindeer","snowman","elf"];
+let arMode="off";
+let trackedFaces=[]; // [{id, cx, cy, fw, fh, roll, noseDx, noseDy, missCount}]
+let nextFaceTrackId=1;
+let mpFaceDetector=null,mpInitStarted=false,mpReady=false,mpBusy=false,lastMpDetectTime=0;
+let arEngineLabel="待機中";
+
+function renderArModes(){
+  const box=document.getElementById('arModes');
+  if(!box)return;
+  box.innerHTML="";
+  AR_MODES.forEach(m=>{
+    const b=document.createElement('button');
+    b.type="button";
+    b.className="beauty-preset-btn"+(m.id===arMode?" active":"");
+    b.innerText=m.name;
+    b.onclick=()=>setArMode(m.id);
+    box.appendChild(b);
+  });
+}
+
+function syncArUI(){
+  const m=AR_MODES.find(x=>x.id===arMode)||AR_MODES[0];
+  const btn=document.getElementById('arBtn');
+  if(btn)btn.innerText=arMode==="off"?"🎭 變身秀：關":"🎭 "+(arMode==="party"?"變身秀：派對":m.name);
+  const badge=document.getElementById('arDetectBadge');
+  if(badge){
+    badge.innerText=arMode==="off"?"已關閉":`偵測 ${trackedFaces.length} 人（${arEngineLabel}）`;
+  }
+  renderArModes();
+}
+
+function setArMode(id){
+  arMode=id;
+  if(arMode!=="off"&&!mpInitStarted)initMediaPipeFaceDetection();
+  syncArUI();
+}
+
+function toggleArPanel(forceState){
+  const panel=document.getElementById('arPanel');
+  if(!panel)return;
+  const next=typeof forceState==='boolean'?forceState:!panel.classList.contains('open');
+  if(next){
+    const bp=document.getElementById('beautyPanel');
+    if(bp)bp.classList.remove('open');
+    if(arMode==="off")setArMode("party");
+  }
+  panel.classList.toggle('open',next);
+  requestAnimationFrame(fitBoothBox);
+}
+
+function initMediaPipeFaceDetection(){
+  if(mpInitStarted)return;
+  mpInitStarted=true;
+  if(typeof window.FaceDetection==='undefined'){
+    arEngineLabel="離線多人追蹤";
+    syncArUI();
+    return;
+  }
+  try{
+    mpFaceDetector=new window.FaceDetection({
+      locateFile:(file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`
+    });
+    mpFaceDetector.setOptions({model:'short',minDetectionConfidence:0.52});
+    mpFaceDetector.onResults((results)=>{
+      mpBusy=false;
+      mpReady=true;
+      arEngineLabel="AI 多人追蹤";
+      const dets=(results&&results.detections)?results.detections:[];
+      const normalized=dets.map(d=>{
+        const bb=d.boundingBox||{xCenter:0.5,yCenter:0.4,width:0.25,height:0.3};
+        const lm=d.landmarks||[];
+        // 0: rightEye, 1: leftEye, 2: noseTip
+        let roll=0,noseDx=0,noseDy=0.05;
+        if(lm.length>=2){
+          const e1=lm[0],e2=lm[1];
+          const eyeL=e1.x<=e2.x?e1:e2;
+          const eyeR=e1.x<=e2.x?e2:e1;
+          roll=Math.atan2(eyeR.y-eyeL.y,eyeR.x-eyeL.x);
+          if(Math.abs(roll)>0.75)roll=0;
+        }
+        if(lm.length>=3){
+          noseDx=(lm[2].x-bb.xCenter)/Math.max(0.08,bb.width);
+          noseDy=(lm[2].y-bb.yCenter)/Math.max(0.08,bb.height);
+        }
+        return {cx:bb.xCenter,cy:bb.yCenter,fw:bb.width,fh:bb.height,roll,noseDx,noseDy};
+      });
+      updateTrackedFaces(normalized);
+    });
+  }catch(e){
+    mpFaceDetector=null;
+    arEngineLabel="離線多人追蹤";
+    syncArUI();
+  }
+}
+
+// 離線備援：利用 YCbCr 膚色叢集偵測多人頭像位置（最多 4 人）
+function detectFacesFallback(imgData,w,h){
+  const data=imgData.data;
+  const cols=36,rows=48,cw=w/cols,ch=h/rows;
+  const colSkin=new Float32Array(cols);
+  const colY=new Float32Array(cols);
+  const maxRow=Math.floor(rows*0.72);
+  for(let gy=3;gy<maxRow;gy++){
+    const py=Math.floor((gy+0.5)*ch);
+    for(let gx=1;gx<cols-1;gx++){
+      const px=Math.floor((gx+0.5)*cw);
+      const i=(py*w+px)*4;
+      const r=data[i],g=data[i+1],b=data[i+2];
+      const cb=128-0.168736*r-0.331264*g+0.5*b;
+      const cr=128+0.5*r-0.418688*g-0.081312*b;
+      const luma=0.299*r+0.587*g+0.114*b;
+      if(luma>35&&cb>=78&&cb<=128&&cr>=133&&cr<=174){
+        colSkin[gx]+=1;
+        colY[gx]+=gy;
+      }
+    }
+  }
+  const peaks=[];
+  for(let gx=2;gx<cols-2;gx++){
+    const s=colSkin[gx-1]+colSkin[gx]+colSkin[gx+1];
+    if(s>=12&&colSkin[gx]>=colSkin[gx-1]&&colSkin[gx]>=colSkin[gx+1]){
+      if(!peaks.length||gx-peaks[peaks.length-1].gx>=5){
+        const avgY=(colY[gx]/Math.max(1,colSkin[gx]))/rows;
+        peaks.push({gx,cx:gx/cols,cy:Math.min(0.58,Math.max(0.22,avgY)),fw:0.26,fh:0.32,roll:0,noseDx:0,noseDy:0.06});
+      }
+    }
+  }
+  arEngineLabel="離線多人追蹤";
+  updateTrackedFaces(peaks.slice(0,4));
+}
+
+function updateTrackedFaces(rawFaces){
+  const sorted=[...rawFaces].sort((a,b)=>a.cx-b.cx);
+  const next=[];
+  const used=new Set();
+  sorted.forEach(rf=>{
+    let best=null,bestDist=0.18;
+    trackedFaces.forEach((tf,idx)=>{
+      if(used.has(idx))return;
+      const d=Math.hypot(tf.cx-rf.cx,tf.cy-rf.cy);
+      if(d<bestDist){bestDist=d;best={tf,idx};}
+    });
+    if(best){
+      used.add(best.idx);
+      const a=0.45,t=best.tf;
+      next.push({
+        id:t.id,
+        cx:t.cx+(rf.cx-t.cx)*a,
+        cy:t.cy+(rf.cy-t.cy)*a,
+        fw:t.fw+(rf.fw-t.fw)*a,
+        fh:t.fh+(rf.fh-t.fh)*a,
+        roll:t.roll+(rf.roll-t.roll)*a,
+        noseDx:t.noseDx+(rf.noseDx-t.noseDx)*a,
+        noseDy:t.noseDy+(rf.noseDy-t.noseDy)*a,
+        miss:0
+      });
+    }else{
+      next.push({id:nextFaceTrackId++,cx:rf.cx,cy:rf.cy,fw:rf.fw,fh:rf.fh,roll:rf.roll,noseDx:rf.noseDx,noseDy:rf.noseDy,miss:0});
+    }
+  });
+  // 短暫遺失緩衝（避免閃爍）
+  trackedFaces.forEach((tf,idx)=>{
+    if(!used.has(idx)&&tf.miss<4){
+      next.push({...tf,miss:tf.miss+1});
+    }
+  });
+  trackedFaces=next.sort((a,b)=>a.cx-b.cx).slice(0,6);
+  const badge=document.getElementById('arDetectBadge');
+  if(badge&&arMode!=="off"){
+    badge.innerText=`偵測 ${trackedFaces.length} 人（${arEngineLabel}）`;
+  }
+}
+
+function drawARCharacterOnFace(ctx,w,h,face,role){
+  const cx=face.cx*w,cy=face.cy*h;
+  const fw=Math.max(w*0.14,face.fw*w);
+  const fh=Math.max(h*0.14,face.fh*h);
+  const s=fw/180; // 基準縮放（人臉寬約 180px）
+
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(face.roll);
+  ctx.scale(s,s);
+
+  const nx=(face.noseDx||0)*180;
+  const ny=(face.noseDy||0.06)*180*(fh/fw);
+
+  // 可愛腮紅（所有角色共用）
+  [[-54,24],[54,24]].forEach(([rx,ry])=>{
+    const rg=ctx.createRadialGradient(rx,ry,2,rx,ry,26);
+    rg.addColorStop(0,"rgba(255,105,140,0.42)");
+    rg.addColorStop(1,"rgba(255,105,140,0)");
+    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(rx,ry,26,0,Math.PI*2);ctx.fill();
+  });
+
+  if(role==="santa"){
+    // 🎅 聖誕帽（頭頂上方）
+    ctx.fillStyle="#DC2626";ctx.strokeStyle="#991B1B";ctx.lineWidth=4;
+    ctx.beginPath();
+    ctx.moveTo(-98,-82);ctx.quadraticCurveTo(-55,-205,68,-185);
+    ctx.quadraticCurveTo(138,-170,152,-88);ctx.quadraticCurveTo(105,-108,82,-82);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(152,-82,22,0,Math.PI*2);ctx.fill();ctx.stroke();
+    for(let hx=-92;hx<=92;hx+=24){
+      ctx.beginPath();ctx.arc(hx,-82-Math.cos(hx/92*1.1)*8,19,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    // 蓬鬆白鬍子（下巴下方）
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=2.5;
+    [[-74,66,22],[-52,102,26],[-22,124,28],[0,128,30],[22,124,28],[52,102,26],[74,66,22]].forEach(([bx,by,br])=>{
+      ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });
+    // 八字小鬍鬚
+    ctx.beginPath();ctx.ellipse(-26,56,28,12,-0.2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(26,56,28,12,0.2,0,Math.PI*2);ctx.fill();
+    // 紅色聖誕毛領
+    ctx.fillStyle="#DC2626";ctx.beginPath();ctx.roundRect(-105,152,210,44,22);ctx.fill();
+    ctx.fillStyle="#FFFFFF";
+    for(let kx=-85;kx<=85;kx+=28){ctx.beginPath();ctx.arc(kx,156,16,0,Math.PI*2);ctx.fill();}
+  }else if(role==="reindeer"){
+    // 🦌 麋鹿鹿角＋垂耳
+    [[-1],[1]].forEach(([sx])=>{
+      ctx.save();ctx.translate(sx*104,-72);ctx.rotate(sx*0.42);
+      ctx.fillStyle="#B45309";ctx.beginPath();ctx.ellipse(0,0,34,15,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#FDE68A";ctx.beginPath();ctx.ellipse(0,1,22,9,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle="#78350F";ctx.lineWidth=13;ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(sx*46,-92);ctx.quadraticCurveTo(sx*68,-145,sx*105,-188);
+      ctx.moveTo(sx*64,-130);ctx.lineTo(sx*34,-166);
+      ctx.moveTo(sx*85,-156);ctx.lineTo(sx*125,-154);
+      ctx.stroke();
+      ctx.fillStyle=sx<0?"#EF4444":"#22C55E";ctx.beginPath();ctx.arc(sx*105,-174,10,0,Math.PI*2);ctx.fill();
+    });
+    drawHolly(ctx,0,-96,0.65,0);
+    // 發亮魯道夫紅鼻子
+    const ng=ctx.createRadialGradient(nx,ny,4,nx,ny,30);
+    ng.addColorStop(0,"rgba(239,68,68,0.85)");ng.addColorStop(1,"rgba(239,68,68,0)");
+    ctx.fillStyle=ng;ctx.beginPath();ctx.arc(nx,ny,30,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#EF4444";ctx.beginPath();ctx.arc(nx,ny,18,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.arc(nx-5,ny-6,5,0,Math.PI*2);ctx.fill();
+    // 紅項圈＋金鈴鐺
+    ctx.fillStyle="#EF4444";ctx.beginPath();ctx.roundRect(-82,138,164,26,13);ctx.fill();
+    ctx.fillStyle="#FACC15";ctx.strokeStyle="#CA8A04";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,174,22,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }else if(role==="snowman"){
+    // ⛄ 雪人高禮帽＋耳罩＋胡蘿蔔鼻＋條紋圍巾
+    ctx.fillStyle="#1E293B";ctx.strokeStyle="#0F172A";ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(-112,-96,224,22,11);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(-78,-182,156,92,14);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#EF4444";ctx.fillRect(-78,-116,156,20);
+    drawHolly(ctx,64,-108,0.65,0.2);
+    // 紅耳罩
+    ctx.fillStyle="#EF4444";
+    ctx.beginPath();ctx.ellipse(-98,4,15,32,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(98,4,15,32,0,0,Math.PI*2);ctx.fill();
+    // 胡蘿蔔鼻子
+    ctx.fillStyle="#F97316";ctx.strokeStyle="#C2410C";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(nx,ny-10);ctx.lineTo(nx+48,ny+4);ctx.lineTo(nx,ny+12);ctx.closePath();ctx.fill();ctx.stroke();
+    // 條紋圍巾
+    ctx.fillStyle="#EF4444";ctx.beginPath();ctx.roundRect(-94,132,188,36,18);ctx.fill();
+    ctx.beginPath();ctx.roundRect(30,154,40,86,12);ctx.fill();
+    ctx.fillStyle="#FACC15";
+    [-68,-28,12,52].forEach(sx=>ctx.fillRect(sx,134,14,32));
+    ctx.fillRect(32,188,36,12);
+  }else if(role==="elf"){
+    // 🧝 聖誕小精靈（尖耳朵＋綠紅精靈帽＋金鈴鐺）
+    [[-1],[1]].forEach(([sx])=>{
+      ctx.fillStyle="#FDBA74";ctx.strokeStyle="#EA580C";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(sx*88,-16);ctx.quadraticCurveTo(sx*148,-46,sx*152,-12);ctx.quadraticCurveTo(sx*128,20,sx*88,16);ctx.closePath();ctx.fill();ctx.stroke();
+    });
+    ctx.fillStyle="#16A34A";ctx.strokeStyle="#14532D";ctx.lineWidth=3.5;
+    ctx.beginPath();
+    ctx.moveTo(-98,-82);ctx.quadraticCurveTo(-35,-215,82,-192);
+    ctx.quadraticCurveTo(138,-178,128,-118);ctx.quadraticCurveTo(88,-102,96,-82);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#EF4444";ctx.beginPath();ctx.roundRect(-102,-96,204,26,13);ctx.fill();
+    ctx.fillStyle="#FACC15";ctx.beginPath();ctx.arc(128,-116,16,0,Math.PI*2);ctx.fill();
+    // 鋸齒精靈領
+    ctx.fillStyle="#22C55E";ctx.beginPath();
+    ctx.moveTo(-96,138);ctx.lineTo(-64,174);ctx.lineTo(-32,144);ctx.lineTo(0,178);ctx.lineTo(32,144);ctx.lineTo(64,174);ctx.lineTo(96,138);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawARShowOnCanvas(ctx,w,h,splitX=-1){
+  if(arMode==="off"||!trackedFaces.length)return;
+  ctx.save();
+  if(splitX>=0){
+    ctx.beginPath();ctx.rect(splitX,0,w-splitX,h);ctx.clip();
+  }
+  trackedFaces.forEach((face,idx)=>{
+    const role=arMode==="party"?AR_PARTY_ROLES[idx%AR_PARTY_ROLES.length]:arMode;
+    drawARCharacterOnFace(ctx,w,h,face,role);
+  });
+  ctx.restore();
+}
+
+syncArUI();
+
 function startPreviewLoop(){
   if(previewRafId)return;
   const pw=360,ph=480;
@@ -1487,9 +1797,22 @@ function startPreviewLoop(){
       lastPreviewTime=ts;
       drawMirroredVideoToCtx(rawPCtx,pw,ph);
       const imgData=rawPCtx.getImageData(0,0,pw,ph);
+
+      // 非同步臉部偵測（MediaPipe 優先，離線自動切換膚色叢集追蹤）
+      if(arMode!=="off"&&ts-lastMpDetectTime>=85){
+        lastMpDetectTime=ts;
+        if(mpFaceDetector&&!mpBusy){
+          mpBusy=true;
+          mpFaceDetector.send({image:rawPreviewCanvas}).catch(()=>{mpBusy=false;detectFacesFallback(imgData,pw,ph);});
+        }else if(!mpFaceDetector){
+          detectFacesFallback(imgData,pw,ph);
+        }
+      }
+
       const splitX=splitCompareEnabled?Math.round(pw*splitRatio):-1;
       applySkinRetouchToImageData(imgData,pw,ph,beautyParams,splitX);
       pCtx.putImageData(imgData,0,0);
+      drawARShowOnCanvas(pCtx,pw,ph,splitX);
     }
     previewRafId=requestAnimationFrame(step);
   };
@@ -1505,17 +1828,19 @@ syncBeautyUI();
 
 function takePhoto(){
   syncFrameDates();
+  toggleArPanel(false);
   document.getElementById('splitCompareOverlay').style.display='none';
   const w=900,h=1200;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
   if(video.srcObject){
     drawMirroredVideoToCtx(ctx,w,h);
     applyBeautyToCanvas(ctx,w,h);
+    drawARShowOnCanvas(ctx,w,h,-1);
   }else{
     ctx.fillStyle="#2c3e50";ctx.fillRect(0,0,w,h);ctx.fillStyle="#ecf0f1";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("測試模擬畫面（未偵測到鏡頭）",w/2,h/2);
   }
   ctx.drawImage(frameOverlay,0,0,w,h);
   const d=canvas.toDataURL('image/jpeg',0.9);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  document.getElementById('snapBtn').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
   requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
   backupToDrive(d);
@@ -1567,7 +1892,7 @@ async function uploadToCloud(b64){
 function openQrModal(){document.getElementById('qrModal').style.display='flex';}
 function closeQrModal(){document.getElementById('qrModal').style.display='none';}
 function resetBooth(){
-  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('beautyBtn').style.display='inline-block';
+  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';
   document.getElementById('retakeBtn').style.display='none';document.getElementById('downloadBtn').style.display='none';document.getElementById('qrBtn').style.display='none';
   if(video.srcObject)startPreviewLoop();
   syncBeautyUI();
