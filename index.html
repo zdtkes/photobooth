@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-<title>🏆 閩語闖關頒獎台｜榮譽證書照相館</title>
+<title>🎄 聖誕時光機</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous" defer></script>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{margin:0;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 0%,rgba(255,217,61,.22),transparent 55%),linear-gradient(165deg,#1b1638 0%,#2c225a 55%,#16102c 100%);color:#fff;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;overflow:hidden}
@@ -22,6 +23,20 @@ h1{margin:2px 0;font-size:clamp(18px,3.2vw,26px);letter-spacing:2px;color:#ffd93
 .pager-bar button{padding:7px 14px;font-size:13px}
 #pageIndicator{font-size:13px;font-weight:bold;color:#ffeaa7;min-width:74px;text-align:center}
 .upload-inline-btn{background:rgba(245,177,238,.18);color:#f5b1ee;border:1.5px dashed #f5b1ee;box-shadow:none}
+.download-inline-btn{background:rgba(125,211,252,.18);color:#7dd3fc;border:1.5px solid #7dd3fc;box-shadow:none}
+.reorder-inline-btn{background:rgba(255,217,61,.16);color:#ffd93d;border:1.5px solid rgba(255,217,61,.55);box-shadow:none}
+.reorder-inline-btn.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;border-color:#ffd93d}
+.frame-dl-btn{position:absolute;top:6px;left:6px;z-index:2;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(22,16,44,.78);color:#ffd93d;border:1px solid rgba(255,217,61,.55);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.frame-dl-btn:hover{background:#ffd93d;color:#1b1638}
+.frame-del-btn{position:absolute;top:6px;left:38px;z-index:2;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(22,16,44,.78);color:#ff7aa8;border:1px solid rgba(255,122,168,.55);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.frame-del-btn:hover{background:#ff7aa8;color:#fff;border-color:#ff7aa8}
+.frame-card.reordering{cursor:grab}
+.frame-card.drag-over{border-color:#7dd3fc;box-shadow:0 0 16px rgba(125,211,252,.65)}
+.frame-order-bar{position:absolute;left:6px;right:6px;bottom:32px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;background:rgba(22,16,44,.88);border:1px solid rgba(255,217,61,.6);border-radius:999px;padding:3px 6px;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.frame-order-btn{width:26px;height:24px;padding:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:12px;line-height:1;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.frame-order-btn:hover:not(:disabled){background:#ffd93d;color:#1b1638;border-color:#ffd93d}
+.frame-order-btn:disabled{opacity:.35;cursor:not-allowed}
+.frame-order-num{font-size:11px;font-weight:900;color:#ffd93d;font-family:monospace}
 .frame-grid::-webkit-scrollbar{width:6px}
 .frame-grid::-webkit-scrollbar-thumb{background:rgba(255,217,61,.35);border-radius:999px}
 .frame-card{position:relative;border:2px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.07);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s,box-shadow .15s}
@@ -60,8 +75,20 @@ button:active{transform:scale(.97)}
 button:disabled{background:#666;color:#ccc;box-shadow:none}
 button.primary-pink{background:linear-gradient(135deg,#ff7aa8,#f06292);color:#fff;box-shadow:0 4px 14px rgba(240,98,146,.38)}
 button.secondary{background:linear-gradient(135deg,#5d9cec,#3b7dd8);color:#fff;box-shadow:0 4px 12px rgba(93,156,236,.35)}
-#qrModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#qrModal,#deleteFrameModal,#remoteModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 .qr-box{background:#fff;color:#333;padding:24px;border-radius:20px;text-align:center;width:100%;max-width:340px}
+.remote-box{background:#fff;color:#333;padding:22px;border-radius:20px;text-align:center;width:100%;max-width:350px}
+#remoteQrCode{margin:12px auto;display:flex;justify-content:center;min-height:200px;align-items:center}
+#remoteScreen{display:none;justify-content:center;gap:18px;padding:20px 16px;text-align:center}
+.remote-badge{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:bold;background:rgba(255,255,255,.1);border:1px solid rgba(255,217,61,.35);color:#ffeaa7}
+.remote-shutter-btn{width:190px;height:190px;border-radius:50%;font-size:22px;font-weight:900;background:radial-gradient(circle at 30% 30%,#ff8fb7,#f06292 65%,#d81b60);color:#fff;border:6px solid rgba(255,255,255,.85);box-shadow:0 12px 32px rgba(240,98,146,.55),0 0 0 8px rgba(255,122,168,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0}
+.remote-shutter-btn:disabled{background:#555;border-color:rgba(255,255,255,.3);box-shadow:none}
+.remote-delay-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.remote-pill{padding:7px 14px;font-size:13px;border-radius:999px;background:rgba(255,255,255,.1);color:#eee;border:1px solid rgba(255,255,255,.25);box-shadow:none}
+.remote-pill.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;border-color:#ffd93d}
+.delete-box{background:#1e173d;color:#fff;padding:22px;border-radius:20px;text-align:center;width:100%;max-width:340px;border:1.5px solid rgba(255,122,168,.55);box-shadow:0 12px 32px rgba(0,0,0,.6)}
+.delete-box input{width:100%;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(255,217,61,.45);background:rgba(255,255,255,.1);color:#fff;font-size:16px;text-align:center;letter-spacing:4px;outline:none}
+.delete-box input:focus{border-color:#ffd93d}
 #qrcode{margin:15px auto;display:flex;justify-content:center;min-height:200px;align-items:center}
 
 /* 平板 (iPad) 與桌機寬螢幕自適應 */
@@ -111,12 +138,21 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
 .beauty-panel-actions button{flex:1;padding:6px 8px;font-size:11px;border-radius:999px}
 .beauty-mini-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);box-shadow:none}
 .beauty-mini-btn.active{background:rgba(93,156,236,.35);border-color:#5d9cec;color:#fff}
+.timer-group{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;padding:4px 10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,217,61,.25);border-radius:999px}
+.timer-label{font-size:12px;color:#ffeaa7;font-weight:bold;white-space:nowrap}
+.timer-btn{padding:5px 11px;font-size:12px;font-weight:bold;border-radius:999px;background:rgba(255,255,255,.1);color:#eee;border:1px solid rgba(255,255,255,.2);box-shadow:none;line-height:1.2}
+.timer-btn.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;border-color:#ffd93d}
+.timer-btn:disabled{opacity:.5;cursor:not-allowed}
+@media(orientation:landscape) and (min-width:640px){
+  .timer-group{width:100%;justify-content:space-between;padding:5px 8px}
+  .timer-btn{flex:1;padding:6px 4px;text-align:center}
+}
 </style>
 </head>
 <body>
 <div class="podium-header">
-  <h1>🏆 閩語闖關頒獎台 🏆</h1>
-  <div class="sub-badge">✨ 過關榮譽證書拍貼區 ✨</div>
+  <h1>🎄 聖誕時光機 🎄</h1>
+  <div class="sub-badge">✨ 聖誕時光機拍貼區 ✨</div>
 </div>
 
 <!-- 步驟一：先選樣框 -->
@@ -129,16 +165,19 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
     <span id="pageIndicator">第 1 / 4 頁</span>
     <button id="nextPageBtn" class="secondary" onclick="changePage(1)">下一頁 ▶</button>
     <button class="upload-inline-btn" onclick="document.getElementById('customFrameInput').click()">＋ 上傳外框</button>
+    <button class="download-inline-btn" onclick="downloadSelectedFrame()">⬇ 下載此模板</button>
+    <button id="reorderModeBtn" class="reorder-inline-btn" onclick="toggleReorderMode()">⇅ 調整順序</button>
+    <button id="resetOrderBtn" class="reorder-inline-btn" onclick="resetFrameOrder()" style="display:none">↺ 預設順序</button>
   </div>
   <div class="select-footer">
     <div id="selectedLabel">目前選擇：榮譽證書・藍金</div>
-    <button onclick="enterCameraMode()" style="width:100%;max-width:320px;font-size:16px;padding:13px 24px">📷 選好了！進入頒獎台拍照 →</button>
+    <button onclick="enterCameraMode()" style="width:100%;max-width:320px;font-size:16px;padding:13px 24px">📷 選好了！進入聖誕時光機拍照 →</button>
   </div>
 </div>
 
-<!-- 步驟二：頒獎台拍照模式 -->
+<!-- 步驟二：聖誕時光機拍照模式 -->
 <div id="boothScreen" class="screen">
-  <div class="step-tag">STEP 2｜站上頒獎台・準備留念</div>
+  <div class="step-tag">STEP 2｜聖誕時光機・準備留念</div>
   <div class="booth-main">
     <div class="booth-wrapper">
       <div class="booth-container">
@@ -152,7 +191,7 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
           <div class="split-badge right">美肌效果</div>
         </div>
         <div id="startCamOverlay">
-          <div style="font-size:15px;color:#eee">請允許相機權限以站上頒獎台拍照</div>
+          <div style="font-size:15px;color:#eee">請允許相機權限以開始拍照</div>
           <button class="primary-pink" onclick="initCamera()">📷 點擊啟動相機</button>
         </div>
         <div id="countdown">3</div>
@@ -203,10 +242,17 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
           <button class="beauty-mini-btn" onclick="toggleArPanel(false)">收合 ▾</button>
         </div>
       </div>
+      <div id="timerGroup" class="timer-group">
+        <span class="timer-label">⏱️ 延時</span>
+        <button type="button" class="timer-btn active" data-delay="3" onclick="setPhotoDelay(3)">3秒</button>
+        <button type="button" class="timer-btn" data-delay="5" onclick="setPhotoDelay(5)">5秒</button>
+        <button type="button" class="timer-btn" data-delay="10" onclick="setPhotoDelay(10)">10秒</button>
+      </div>
       <div class="controls">
         <button id="backBtn" class="secondary" onclick="backToSelect()">⬅️ 重選相框</button>
         <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
         <button id="arBtn" onclick="toggleArPanel()">🎭 變身秀：關</button>
+        <button id="remoteBtn" class="secondary" onclick="openRemoteModal()">📱 手機遙控快門</button>
         <button id="snapBtn" class="primary-pink" onclick="startCountdown()">📸 開始拍照</button>
         <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none">🔄 重拍一張</button>
         <button id="downloadBtn" onclick="downloadPhoto()" style="display:none">💾 下載照片</button>
@@ -215,7 +261,43 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
     </div>
   </div>
 </div>
+<div id="remoteScreen" class="screen">
+  <div id="remoteConnBadge" class="remote-badge">⏳ 正在連線至聖誕時光機...</div>
+  <div class="remote-delay-row">
+    <button type="button" class="remote-pill active" data-rdelay="0" onclick="setRemoteDelay(0)">跟隨主機</button>
+    <button type="button" class="remote-pill" data-rdelay="3" onclick="setRemoteDelay(3)">3秒</button>
+    <button type="button" class="remote-pill" data-rdelay="5" onclick="setRemoteDelay(5)">5秒</button>
+    <button type="button" class="remote-pill" data-rdelay="10" onclick="setRemoteDelay(10)">10秒</button>
+  </div>
+  <button id="remoteSnapBtn" class="remote-shutter-btn" onclick="sendRemoteSnap()" disabled>
+    <span style="font-size:44px;line-height:1">📸</span>
+    <span>按下拍照</span>
+  </button>
+  <div id="remoteFeedback" style="font-size:14px;color:#ffeaa7;min-height:22px">請稍候連線建立...</div>
+</div>
 <canvas id="canvas" style="display:none"></canvas>
+<div id="deleteFrameModal" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="delete-box">
+    <h2 style="margin:0 0 8px;font-size:19px;color:#ff7aa8">🗑️ 確認刪除模板</h2>
+    <p id="deleteFrameName" style="font-size:14px;color:#ffeaa7;margin:0 0 12px;word-break:break-all"></p>
+    <input type="password" id="deletePwdInput" inputmode="numeric" autocomplete="off" placeholder="請輸入確認密碼" onkeydown="if(event.key==='Enter')confirmDeleteFrame()">
+    <div id="deletePwdError" style="min-height:18px;font-size:12px;color:#ff7aa8;margin:6px 0 10px"></div>
+    <div style="display:flex;gap:10px">
+      <button type="button" class="secondary" onclick="closeDeleteModal()" style="flex:1">取消</button>
+      <button type="button" class="primary-pink" onclick="confirmDeleteFrame()" style="flex:1">確認刪除</button>
+    </div>
+  </div>
+</div>
+<div id="remoteModal" onclick="if(event.target===this)closeRemoteModal()">
+  <div class="remote-box">
+    <h2 style="margin:0 0 6px;font-size:20px;color:#1b1638">📱 手機遙控快門</h2>
+    <p style="font-size:13px;color:#555;margin:0">用手機掃描 QR Code，即可把手機變成無線快門按鈕</p>
+    <div id="remoteFileWarn" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:#fff3cd;color:#856404;font-size:12px">⚠️ 目前為本機檔案（file://）開啟，請改用 HTTPS 或區域網路網址開啟，手機才能掃碼連線。</div>
+    <div id="remoteQrCode"></div>
+    <div id="remoteHostStatus" style="font-size:13px;font-weight:bold;color:#3b7dd8;margin-bottom:10px">⏳ 正在建立遙控頻道...</div>
+    <button type="button" onclick="closeRemoteModal()" style="width:100%">關閉視窗（背景保持連線）</button>
+  </div>
+</div>
 <div id="qrModal">
   <div class="qr-box">
     <h2 style="margin-top:0;font-size:20px">掃描 QR Code 下載</h2>
@@ -1048,7 +1130,11 @@ function makeFrame(i){
 
 let lastRenderedDate=getTodayDateStr(),activeBuiltInIndex=1,selectedFrameId="f1",currentPage=1;
 const PAGE_SIZE=4;
+const FRAME_ORDER_STORAGE_KEY='photobooth_frame_order_v1';
+const FRAME_DELETED_STORAGE_KEY='photobooth_frame_deleted_v1';
+const DELETE_FRAME_PASSWORD='2140';
 const frameList=[];
+let reorderMode=false,draggedFrameIdx=-1,pendingDeleteFrameId=null;
 
 function selectFrameItem(item){
   selectedFrameId=item.id;
@@ -1065,11 +1151,33 @@ function renderFramePage(){
   const start=(currentPage-1)*PAGE_SIZE;
   const pageItems=frameList.slice(start,start+PAGE_SIZE);
   selectorContainer.innerHTML="";
-  pageItems.forEach(item=>{
+  pageItems.forEach((item,localIdx)=>{
+    const globalIdx=start+localIdx;
     const btn=document.createElement('div');
-    btn.className='frame-card'+(item.id===selectedFrameId?' active':'');
+    btn.className='frame-card'+(item.id===selectedFrameId?' active':'')+(reorderMode?' reordering':'');
     btn.title=item.name;
     const img=document.createElement('img');img.src=item.url;btn.appendChild(img);
+    const dl=document.createElement('button');dl.type='button';dl.className='frame-dl-btn';dl.title='下載此模板';dl.innerText='⬇';dl.onclick=(ev)=>{ev.stopPropagation();downloadFrameItem(item);};btn.appendChild(dl);
+    const del=document.createElement('button');del.type='button';del.className='frame-del-btn';del.title='刪除此模板';del.innerText='✕';del.onclick=(ev)=>{ev.stopPropagation();openDeleteModal(item);};btn.appendChild(del);
+    if(reorderMode){
+      btn.draggable=true;
+      btn.ondragstart=(ev)=>{draggedFrameIdx=globalIdx;ev.dataTransfer.effectAllowed='move';};
+      btn.ondragover=(ev)=>{ev.preventDefault();btn.classList.add('drag-over');};
+      btn.ondragleave=()=>btn.classList.remove('drag-over');
+      btn.ondrop=(ev)=>{
+        ev.preventDefault();
+        btn.classList.remove('drag-over');
+        if(draggedFrameIdx>=0&&draggedFrameIdx!==globalIdx)moveFrameToIndex(draggedFrameIdx,globalIdx);
+        draggedFrameIdx=-1;
+      };
+      btn.ondragend=()=>{draggedFrameIdx=-1;btn.classList.remove('drag-over');};
+      const bar=document.createElement('div');bar.className='frame-order-bar';bar.onclick=(ev)=>ev.stopPropagation();
+      const prevB=document.createElement('button');prevB.type='button';prevB.className='frame-order-btn';prevB.innerText='◀';prevB.title='往前移';prevB.disabled=(globalIdx<=0);prevB.onclick=()=>moveFrameItem(item.id,-1);
+      const num=document.createElement('span');num.className='frame-order-num';num.innerText='#'+(globalIdx+1);
+      const nextB=document.createElement('button');nextB.type='button';nextB.className='frame-order-btn';nextB.innerText='▶';nextB.title='往後移';nextB.disabled=(globalIdx>=frameList.length-1);nextB.onclick=()=>moveFrameItem(item.id,1);
+      bar.appendChild(prevB);bar.appendChild(num);bar.appendChild(nextB);
+      btn.appendChild(bar);
+    }
     const lbl=document.createElement('div');lbl.className='card-label';lbl.innerText=item.name;btn.appendChild(lbl);
     btn.onclick=()=>selectFrameItem(item);
     selectorContainer.appendChild(btn);
@@ -1081,6 +1189,145 @@ function renderFramePage(){
 
 function changePage(delta){
   currentPage+=delta;
+  renderFramePage();
+}
+
+function downloadFrameItem(item){
+  if(!item||!item.url)return;
+  let ext='png';
+  if(item.url.startsWith('data:image/webp'))ext='webp';
+  else if(item.url.startsWith('data:image/jpeg'))ext='jpg';
+  const safeName=(item.name||'模板').replace(/[\\/:*?"<>|]/g,'_').trim();
+  const a=document.createElement('a');
+  a.href=item.url;
+  a.download=`${safeName}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function downloadSelectedFrame(){
+  const item=frameList.find(f=>f.id===selectedFrameId)||frameList[0];
+  downloadFrameItem(item);
+}
+
+function toggleReorderMode(){
+  reorderMode=!reorderMode;
+  const btn=document.getElementById('reorderModeBtn');
+  const rst=document.getElementById('resetOrderBtn');
+  btn.classList.toggle('active',reorderMode);
+  btn.innerText=reorderMode?'✓ 完成調整':'⇅ 調整順序';
+  rst.style.display=reorderMode?'inline-block':'none';
+  renderFramePage();
+}
+
+function saveFrameOrder(){
+  try{
+    const order=frameList.filter(f=>f.builtInIdx).map(f=>f.builtInIdx);
+    localStorage.setItem(FRAME_ORDER_STORAGE_KEY,JSON.stringify(order));
+  }catch(_){}
+}
+
+function loadDeletedFrames(){
+  try{
+    const raw=localStorage.getItem(FRAME_DELETED_STORAGE_KEY);
+    const parsed=raw?JSON.parse(raw):[];
+    return Array.isArray(parsed)?parsed:[];
+  }catch(_){return [];}
+}
+
+function saveDeletedFrame(builtInIdx){
+  try{
+    const list=loadDeletedFrames();
+    if(!list.includes(builtInIdx)){
+      list.push(builtInIdx);
+      localStorage.setItem(FRAME_DELETED_STORAGE_KEY,JSON.stringify(list));
+    }
+  }catch(_){}
+}
+
+function openDeleteModal(item){
+  if(frameList.length<=1){alert('至少需保留 1 款模板！');return;}
+  pendingDeleteFrameId=item.id;
+  document.getElementById('deleteFrameName').innerText=`確定要刪除「${item.name}」嗎？`;
+  document.getElementById('deletePwdInput').value='';
+  document.getElementById('deletePwdError').innerText='';
+  document.getElementById('deleteFrameModal').style.display='flex';
+  setTimeout(()=>document.getElementById('deletePwdInput').focus(),50);
+}
+
+function closeDeleteModal(){
+  pendingDeleteFrameId=null;
+  document.getElementById('deleteFrameModal').style.display='none';
+}
+
+function confirmDeleteFrame(){
+  const pwd=document.getElementById('deletePwdInput').value.trim();
+  if(pwd!==DELETE_FRAME_PASSWORD){
+    document.getElementById('deletePwdError').innerText='❌ 密碼錯誤，請重新輸入';
+    document.getElementById('deletePwdInput').select();
+    return;
+  }
+  const idx=frameList.findIndex(f=>f.id===pendingDeleteFrameId);
+  if(idx>=0){
+    const [removed]=frameList.splice(idx,1);
+    if(removed.builtInIdx)saveDeletedFrame(removed.builtInIdx);
+    saveFrameOrder();
+    if(removed.id===selectedFrameId||!frameList.some(f=>f.id===selectedFrameId)){
+      const nextItem=frameList[Math.min(idx,frameList.length-1)];
+      if(nextItem)selectFrameItem(nextItem);
+    }else{
+      renderFramePage();
+    }
+  }
+  closeDeleteModal();
+}
+
+function loadFrameOrder(defaultOrder){
+  const deleted=loadDeletedFrames();
+  const available=defaultOrder.filter(id=>!deleted.includes(id));
+  try{
+    const raw=localStorage.getItem(FRAME_ORDER_STORAGE_KEY);
+    if(!raw)return available;
+    const saved=JSON.parse(raw);
+    if(!Array.isArray(saved))return available;
+    const valid=saved.filter(id=>available.includes(id));
+    const missing=available.filter(id=>!valid.includes(id));
+    return [...valid,...missing];
+  }catch(_){return available;}
+}
+
+function moveFrameItem(id,delta){
+  const idx=frameList.findIndex(f=>f.id===id);
+  const target=idx+delta;
+  if(idx<0||target<0||target>=frameList.length)return;
+  [frameList[idx],frameList[target]]=[frameList[target],frameList[idx]];
+  if(id===selectedFrameId)currentPage=Math.floor(target/PAGE_SIZE)+1;
+  saveFrameOrder();
+  renderFramePage();
+}
+
+function moveFrameToIndex(fromIdx,toIdx){
+  if(fromIdx<0||toIdx<0||fromIdx>=frameList.length||toIdx>=frameList.length||fromIdx===toIdx)return;
+  const [moved]=frameList.splice(fromIdx,1);
+  frameList.splice(toIdx,0,moved);
+  if(moved.id===selectedFrameId)currentPage=Math.floor(toIdx/PAGE_SIZE)+1;
+  saveFrameOrder();
+  renderFramePage();
+}
+
+function resetFrameOrder(){
+  try{localStorage.removeItem(FRAME_ORDER_STORAGE_KEY);}catch(_){}
+  const builtInMap=new Map();
+  const customItems=[];
+  frameList.forEach(item=>{
+    if(item.builtInIdx)builtInMap.set(item.builtInIdx,item);
+    else customItems.push(item);
+  });
+  frameList.length=0;
+  DEFAULT_FRAME_ORDER.forEach(i=>{if(builtInMap.has(i))frameList.push(builtInMap.get(i));});
+  customItems.forEach(item=>frameList.push(item));
+  currentPage=1;
   renderFramePage();
 }
 
@@ -1113,7 +1360,8 @@ function handleCustomFrames(e){
 }
 
 const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","✨ 金色星光聖誕樹景深","🧦 暖爐壁爐聖誕夜","🛷 奇幻雪夜極光雪橇","🎀 粉紅甜美雪花派對"];
-const frameOrder=[21,22,23,24,25,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const DEFAULT_FRAME_ORDER=[21,22,23,24,25,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const frameOrder=loadFrameOrder(DEFAULT_FRAME_ORDER);
 frameOrder.forEach(i=>{
   frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:makeFrame(i),builtInIdx:i});
 });
@@ -1188,17 +1436,33 @@ async function initCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機（請用手機/平板加密網頁開啟）";return;}
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-    video.srcObject=s;await video.play();camOverlay.style.display="none";statusText.innerText="✨ 站上頒獎台，準備好就按下拍照！";
+    video.srcObject=s;await video.play();camOverlay.style.display="none";statusText.innerText="✨ 準備好就按下拍照！";
     startPreviewLoop();
   }catch(err){statusText.innerText="❌ 找不到鏡頭或權限被拒（"+err.name+"）";}
+}
+
+let selectedDelay=3,countdownTimer=null;
+function setPhotoDelay(sec){
+  selectedDelay=sec;
+  document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>{
+    btn.classList.toggle('active',Number(btn.dataset.delay)===sec);
+  });
 }
 
 function startCountdown(){
   toggleBeautyPanel(false);
   toggleArPanel(false);
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
   document.getElementById('snapBtn').disabled=true;
-  let c=3;countdownEl.style.display='block';countdownEl.innerText=c;
-  const t=setInterval(()=>{c--;if(c>0){countdownEl.innerText=c;return;}clearInterval(t);countdownEl.style.display='none';takePhoto();},1000);
+  document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=true);
+  let c=selectedDelay;countdownEl.style.display='block';countdownEl.innerText=c;
+  countdownTimer=setInterval(()=>{
+    c--;
+    if(c>0){countdownEl.innerText=c;return;}
+    clearInterval(countdownTimer);countdownTimer=null;
+    countdownEl.style.display='none';
+    takePhoto();
+  },1000);
 }
 
 /* ===== 皮膚美化引擎（參考 LiYing --skin-retouch 效果：磨皮 0.7 / 美白 0.8） ===== */
@@ -1840,7 +2104,8 @@ function takePhoto(){
   }
   ctx.drawImage(frameOverlay,0,0,w,h);
   const d=canvas.toDataURL('image/jpeg',0.9);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  publishHostAck({status:'done'});
   requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
   backupToDrive(d);
@@ -1848,7 +2113,7 @@ function takePhoto(){
 
 function getPhotoFilename(){
   const n=new Date(),p=v=>String(v).padStart(2,"0");
-  return `土庫68週年_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}_${p(n.getHours())}${p(n.getMinutes())}${p(n.getSeconds())}.jpg`;
+  return `聖誕時光機_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}_${p(n.getHours())}${p(n.getMinutes())}${p(n.getSeconds())}.jpg`;
 }
 
 function downloadPhoto(){
@@ -1892,13 +2157,158 @@ async function uploadToCloud(b64){
 function openQrModal(){document.getElementById('qrModal').style.display='flex';}
 function closeQrModal(){document.getElementById('qrModal').style.display='none';}
 function resetBooth(){
-  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+  countdownEl.style.display='none';
+  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';
   document.getElementById('retakeBtn').style.display='none';document.getElementById('downloadBtn').style.display='none';document.getElementById('qrBtn').style.display='none';
   if(video.srcObject)startPreviewLoop();
   syncBeautyUI();
-  statusText.innerText=video.srcObject?"✨ 站上頒獎台，準備好就按下拍照！":"請點擊畫面中央啟動相機";
+  statusText.innerText=video.srcObject?"✨ 準備好就按下拍照！":"請點擊畫面中央啟動相機";
+  publishHostAck({status:'ready'});
   requestAnimationFrame(fitBoothBox);
 }
+
+/* ===== QR Code 手機遙控快門（MQTT over WebSocket） ===== */
+const MQTT_BROKER_URL='wss://broker.emqx.io:8084/mqtt';
+let hostMqttClient=null,hostRoomId=null,remoteMqttClient=null,remoteRoomId=null,remoteSelectedDelay=0;
+
+function getRemoteTopic(roomId,suffix){return `xmas-booth/${roomId}/${suffix}`;}
+
+function publishHostAck(payload){
+  if(hostMqttClient&&hostMqttClient.connected&&hostRoomId){
+    hostMqttClient.publish(getRemoteTopic(hostRoomId,'ack'),JSON.stringify(payload));
+  }
+}
+
+function connectHostMqtt(){
+  if(typeof mqtt==='undefined'){
+    document.getElementById('remoteHostStatus').innerText='❌ 遙控元件載入失敗，請確認網路連線';
+    return;
+  }
+  if(hostMqttClient)return;
+  document.getElementById('remoteHostStatus').innerText='⏳ 正在連線至遙控伺服器...';
+  hostMqttClient=mqtt.connect(MQTT_BROKER_URL,{clientId:'xmas_host_'+Math.random().toString(36).slice(2,8),clean:true,reconnectPeriod:3000});
+  hostMqttClient.on('connect',()=>{
+    hostMqttClient.subscribe(getRemoteTopic(hostRoomId,'cmd'));
+    document.getElementById('remoteHostStatus').innerText='🟢 遙控頻道已就緒！請用手機掃碼';
+  });
+  hostMqttClient.on('message',(topic,msgBuf)=>{
+    try{
+      const data=JSON.parse(msgBuf.toString());
+      if(data.action==='ping'){
+        document.getElementById('remoteHostStatus').innerText='🟢 手機已連線！可隨時遙控拍照';
+        document.getElementById('remoteBtn').innerText='📱 遙控：已連線';
+        publishHostAck({status:'ready'});
+      }else if(data.action==='snap'){
+        const boothVisible=document.getElementById('boothScreen').style.display!=='none';
+        const snapBtn=document.getElementById('snapBtn');
+        if(!boothVisible||snapBtn.style.display==='none'||snapBtn.disabled){
+          publishHostAck({status:'busy'});
+          return;
+        }
+        if([3,5,10].includes(Number(data.delay)))setPhotoDelay(Number(data.delay));
+        closeRemoteModal();
+        startCountdown();
+        publishHostAck({status:'countdown',sec:selectedDelay});
+      }
+    }catch(_){}
+  });
+  hostMqttClient.on('error',()=>{
+    document.getElementById('remoteHostStatus').innerText='❌ 遙控連線異常，正在重試...';
+  });
+}
+
+function openRemoteModal(){
+  if(!hostRoomId)hostRoomId='xm_'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
+  const base=window.location.href.split('?')[0].split('#')[0];
+  const remoteUrl=base+'?remote='+encodeURIComponent(hostRoomId);
+  document.getElementById('remoteFileWarn').style.display=(window.location.protocol==='file:')?'block':'none';
+  const qrBox=document.getElementById('remoteQrCode');
+  qrBox.innerHTML='';
+  const qImg=document.createElement('img');
+  qImg.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(remoteUrl);
+  qImg.style.width='200px';qImg.style.height='200px';
+  qrBox.appendChild(qImg);
+  document.getElementById('remoteModal').style.display='flex';
+  connectHostMqtt();
+}
+
+function closeRemoteModal(){
+  document.getElementById('remoteModal').style.display='none';
+}
+
+function setRemoteDelay(sec){
+  remoteSelectedDelay=sec;
+  document.querySelectorAll('#remoteScreen .remote-pill').forEach(btn=>{
+    btn.classList.toggle('active',Number(btn.dataset.rdelay)===sec);
+  });
+}
+
+function sendRemoteSnap(){
+  if(!remoteMqttClient||!remoteMqttClient.connected||!remoteRoomId)return;
+  const btn=document.getElementById('remoteSnapBtn');
+  const fb=document.getElementById('remoteFeedback');
+  btn.disabled=true;
+  fb.innerText='📤 已送出拍照指令...';
+  remoteMqttClient.publish(getRemoteTopic(remoteRoomId,'cmd'),JSON.stringify({action:'snap',delay:remoteSelectedDelay}));
+  setTimeout(()=>{
+    if(btn.disabled&&fb.innerText==='📤 已送出拍照指令...'){
+      btn.disabled=false;
+      fb.innerText='⚠️ 未收到主機回應，請確認主機位於拍照畫面';
+    }
+  },4000);
+}
+
+function initRemoteShutterMode(roomId){
+  remoteRoomId=roomId;
+  document.getElementById('selectScreen').style.display='none';
+  document.getElementById('boothScreen').style.display='none';
+  document.getElementById('remoteScreen').style.display='flex';
+  document.querySelector('.sub-badge').innerText='📱 手機無線遙控快門模式 📱';
+  const badge=document.getElementById('remoteConnBadge');
+  const fb=document.getElementById('remoteFeedback');
+  const snapBtn=document.getElementById('remoteSnapBtn');
+  const startConn=()=>{
+    if(typeof mqtt==='undefined'){setTimeout(startConn,150);return;}
+    remoteMqttClient=mqtt.connect(MQTT_BROKER_URL,{clientId:'xmas_phone_'+Math.random().toString(36).slice(2,8),clean:true,reconnectPeriod:3000});
+    remoteMqttClient.on('connect',()=>{
+      remoteMqttClient.subscribe(getRemoteTopic(remoteRoomId,'ack'));
+      remoteMqttClient.publish(getRemoteTopic(remoteRoomId,'cmd'),JSON.stringify({action:'ping'}));
+      badge.innerText='🟡 已連上頻道，等待主機回應...';
+      snapBtn.disabled=false;
+      fb.innerText='點擊上方大按鈕即可遙控拍照！';
+    });
+    remoteMqttClient.on('message',(topic,msgBuf)=>{
+      try{
+        const data=JSON.parse(msgBuf.toString());
+        if(data.status==='ready'){
+          badge.innerText='🟢 已連線至聖誕時光機';
+          snapBtn.disabled=false;
+          fb.innerText='✨ 準備就緒，點擊按鈕即可拍照！';
+        }else if(data.status==='countdown'){
+          snapBtn.disabled=true;
+          fb.innerText=`⏱️ 主機倒數拍照中（${data.sec} 秒）...`;
+        }else if(data.status==='done'){
+          snapBtn.disabled=false;
+          fb.innerText='✅ 拍照完成！可再次點擊拍照';
+        }else if(data.status==='busy'){
+          snapBtn.disabled=false;
+          fb.innerText='⏳ 主機目前忙碌中或尚未回到拍照畫面';
+        }
+      }catch(_){}
+    });
+    remoteMqttClient.on('error',()=>{
+      badge.innerText='❌ 連線異常，正在重試...';
+    });
+  };
+  startConn();
+}
+
+(function checkRemoteParam(){
+  const params=new URLSearchParams(window.location.search);
+  const r=params.get('remote');
+  if(r)initRemoteShutterMode(r);
+})();
 </script>
 </body>
 </html>
