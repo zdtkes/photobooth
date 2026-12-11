@@ -146,7 +146,9 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
 .bg-mode-thumb{width:100%;aspect-ratio:4/3;border-radius:6px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(0,0,0,.35);overflow:hidden}
 .bg-mode-thumb img,.bg-mode-thumb canvas{width:100%;height:100%;object-fit:cover;display:block}
 .bg-mode-label{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:10px}
-.bg-del-chip{position:absolute;top:2px;right:2px;width:16px;height:16px;padding:0;border-radius:50%;background:rgba(22,16,44,.85);color:#ff7aa8;border:1px solid rgba(255,122,168,.6);font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:none}
+.bg-del-chip,.bg-dl-chip{position:absolute;top:3px;width:18px;height:18px;padding:0;border-radius:50%;background:rgba(22,16,44,.86);font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.bg-del-chip{right:3px;color:#ff7aa8;border:1px solid rgba(255,122,168,.65)}
+.bg-dl-chip{left:3px;color:#ffd93d;border:1px solid rgba(255,217,61,.65)}
 .beauty-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;font-weight:bold;color:#ffd93d}
 .beauty-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 .beauty-preset-btn{padding:5px 9px;font-size:11px;font-weight:bold;border-radius:999px;background:rgba(255,255,255,.1);color:#eee;border:1px solid rgba(255,255,255,.2);box-shadow:none;line-height:1.2}
@@ -279,8 +281,9 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
           <input type="range" id="sliderBgFeather" min="0" max="6" step="0.5" value="2.5" oninput="onBgFeatherChange()">
         </div>
         <div class="beauty-panel-actions">
-          <button class="beauty-mini-btn" onclick="document.getElementById('customBgInput').click()">＋ 上傳背景圖</button>
-          <button class="beauty-mini-btn" onclick="setBgMode('off')">✕ 關閉背景</button>
+          <button class="beauty-mini-btn" onclick="document.getElementById('customBgInput').click()">＋ 上傳背景</button>
+          <button class="beauty-mini-btn" onclick="downloadSelectedBg()">⬇ 下載背景</button>
+          <button class="beauty-mini-btn" onclick="setBgMode('off')">✕ 關閉</button>
           <button class="beauty-mini-btn" onclick="toggleBgPanel(false)">收合 ▾</button>
         </div>
       </div>
@@ -321,7 +324,7 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
 <canvas id="canvas" style="display:none"></canvas>
 <div id="deleteFrameModal" onclick="if(event.target===this)closeDeleteModal()">
   <div class="delete-box">
-    <h2 style="margin:0 0 8px;font-size:19px;color:#ff7aa8">🗑️ 確認刪除模板</h2>
+    <h2 id="deleteModalTitle" style="margin:0 0 8px;font-size:19px;color:#ff7aa8">🗑️ 確認刪除模板</h2>
     <p id="deleteFrameName" style="font-size:14px;color:#ffeaa7;margin:0 0 12px;word-break:break-all"></p>
     <input type="password" id="deletePwdInput" inputmode="numeric" autocomplete="off" placeholder="請輸入確認密碼" onkeydown="if(event.key==='Enter')confirmDeleteFrame()">
     <div id="deletePwdError" style="min-height:18px;font-size:12px;color:#ff7aa8;margin:6px 0 10px"></div>
@@ -1305,7 +1308,7 @@ const FRAME_ORDER_STORAGE_KEY='photobooth_frame_order_v2';
 const FRAME_DELETED_STORAGE_KEY='photobooth_frame_deleted_v1';
 const DELETE_FRAME_PASSWORD='2140';
 const frameList=[];
-let reorderMode=false,draggedFrameIdx=-1,pendingDeleteFrameId=null;
+let reorderMode=false,draggedFrameIdx=-1,pendingDeleteFrameId=null,pendingDeleteKind='frame',pendingDeleteBgId=null;
 
 function isMobileCarousel(){
   return window.innerWidth<640&&window.innerHeight>=window.innerWidth;
@@ -1472,8 +1475,23 @@ function saveDeletedFrame(builtInIdx){
 
 function openDeleteModal(item){
   if(frameList.length<=1){alert('至少需保留 1 款模板！');return;}
+  pendingDeleteKind='frame';
   pendingDeleteFrameId=item.id;
+  pendingDeleteBgId=null;
+  document.getElementById('deleteModalTitle').innerText='🗑️ 確認刪除模板';
   document.getElementById('deleteFrameName').innerText=`確定要刪除「${item.name}」嗎？`;
+  document.getElementById('deletePwdInput').value='';
+  document.getElementById('deletePwdError').innerText='';
+  document.getElementById('deleteFrameModal').style.display='flex';
+  setTimeout(()=>document.getElementById('deletePwdInput').focus(),50);
+}
+
+function openDeleteBgModal(item){
+  pendingDeleteKind='bg';
+  pendingDeleteBgId=item.id;
+  pendingDeleteFrameId=null;
+  document.getElementById('deleteModalTitle').innerText='🗑️ 確認刪除虛擬背景';
+  document.getElementById('deleteFrameName').innerText=`確定要刪除背景「${item.name}」嗎？`;
   document.getElementById('deletePwdInput').value='';
   document.getElementById('deletePwdError').innerText='';
   document.getElementById('deleteFrameModal').style.display='flex';
@@ -1482,6 +1500,7 @@ function openDeleteModal(item){
 
 function closeDeleteModal(){
   pendingDeleteFrameId=null;
+  pendingDeleteBgId=null;
   document.getElementById('deleteFrameModal').style.display='none';
 }
 
@@ -1490,6 +1509,11 @@ function confirmDeleteFrame(){
   if(pwd!==DELETE_FRAME_PASSWORD){
     document.getElementById('deletePwdError').innerText='❌ 密碼錯誤，請重新輸入';
     document.getElementById('deletePwdInput').select();
+    return;
+  }
+  if(pendingDeleteKind==='bg'){
+    if(pendingDeleteBgId)deleteBgById(pendingDeleteBgId);
+    closeDeleteModal();
     return;
   }
   const idx=frameList.findIndex(f=>f.id===pendingDeleteFrameId);
@@ -2203,29 +2227,50 @@ function drawARCharacterOnFace(ctx,w,h,face,role){
   });
 
   if(role==="santa"){
-    // 🎅 聖誕帽（頭頂上方）
+    // 🎅 聖誕帽（貼合額頭與髮際線上方，不過度壓眉）
+    const hatY=-104;
     ctx.fillStyle="#DC2626";ctx.strokeStyle="#991B1B";ctx.lineWidth=4;
     ctx.beginPath();
-    ctx.moveTo(-98,-82);ctx.quadraticCurveTo(-55,-205,68,-185);
-    ctx.quadraticCurveTo(138,-170,152,-88);ctx.quadraticCurveTo(105,-108,82,-82);
+    ctx.moveTo(-102,hatY);ctx.quadraticCurveTo(-58,hatY-122,64,hatY-102);
+    ctx.quadraticCurveTo(138,hatY-86,156,hatY-2);ctx.quadraticCurveTo(108,hatY-22,86,hatY);
     ctx.closePath();ctx.fill();ctx.stroke();
+    // 帽尾白絨球
     ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(152,-82,22,0,Math.PI*2);ctx.fill();ctx.stroke();
-    for(let hx=-92;hx<=92;hx+=24){
-      ctx.beginPath();ctx.arc(hx,-82-Math.cos(hx/92*1.1)*8,19,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(156,hatY+4,22,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // 帽緣蓬鬆白毛邊（外輪廓完整、無雜亂內線）
+    ctx.beginPath();ctx.roundRect(-108,hatY-16,216,32,16);ctx.fill();ctx.stroke();
+    for(let hx=-92;hx<=92;hx+=23){
+      ctx.beginPath();ctx.arc(hx,hatY-Math.cos(hx/92*1.1)*6,16,0,Math.PI*2);ctx.fill();
     }
-    // 蓬鬆白鬍子（下巴下方）
-    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=2.5;
-    [[-74,66,22],[-52,102,26],[-22,124,28],[0,128,30],[22,124,28],[52,102,26],[74,66,22]].forEach(([bx,by,br])=>{
-      ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.stroke();
+
+    // 🎅 蓬鬆實心白鬍子（對齊鼻尖與下巴，無中空破洞）
+    const mx=nx*0.65;
+    const my=Math.max(40,ny+26);
+    ctx.save();
+    ctx.translate(mx,my);
+    // 實心鬍子底層（填滿下巴與兩頰，不會透出衣服）
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#E2E8F0";ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(-74,-10);
+    ctx.bezierCurveTo(-84,48,-52,110,0,118);
+    ctx.bezierCurveTo(52,110,84,48,74,-10);
+    ctx.quadraticCurveTo(38,14,0,10);
+    ctx.quadraticCurveTo(-38,14,-74,-10);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    // 鬍子外緣雲朵絨毛感（不畫內部描邊）
+    [[-64,22,20],[-48,58,24],[-22,88,26],[0,96,28],[22,88,26],[48,58,24],[64,22,20]].forEach(([bx,by,br])=>{
+      ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
     });
-    // 八字小鬍鬚
-    ctx.beginPath();ctx.ellipse(-26,56,28,12,-0.2,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.ellipse(26,56,28,12,0.2,0,Math.PI*2);ctx.fill();
-    // 紅色聖誕毛領
-    ctx.fillStyle="#DC2626";ctx.beginPath();ctx.roundRect(-105,152,210,44,22);ctx.fill();
-    ctx.fillStyle="#FFFFFF";
-    for(let kx=-85;kx<=85;kx+=28){ctx.beginPath();ctx.arc(kx,156,16,0,Math.PI*2);ctx.fill();}
+    // 立體八字鬍鬚（貼合鼻下人中）
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#CBD5E1";ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(0,-8);
+    ctx.bezierCurveTo(-18,-20,-52,-12,-58,10);
+    ctx.bezierCurveTo(-38,18,-12,10,0,2);
+    ctx.bezierCurveTo(12,10,38,18,58,10);
+    ctx.bezierCurveTo(52,-12,18,-20,0,-8);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
   }else if(role==="reindeer"){
     // 🦌 麋鹿鹿角＋垂耳
     [[-1],[1]].forEach(([sx])=>{
@@ -2317,7 +2362,36 @@ const BG_MODES=[
   {id:"gold_bokeh",name:"派對散景",icon:"✨",type:"preset"},
   {id:"north_pole",name:"北極雪屋",icon:"🎅",type:"preset"}
 ];
+const BG_DELETED_STORAGE_KEY='photobooth_bg_deleted_v1';
+const BG_CUSTOM_STORAGE_KEY='photobooth_bg_custom_v1';
+let deletedBgIds=(()=>{try{const r=JSON.parse(localStorage.getItem(BG_DELETED_STORAGE_KEY)||'[]');return Array.isArray(r)?r:[];}catch(_){return [];}})();
 let customBgList=[]; // [{id, name, img, url}]
+
+function loadSavedCustomBgs(){
+  try{
+    const arr=JSON.parse(localStorage.getItem(BG_CUSTOM_STORAGE_KEY)||'[]');
+    if(!Array.isArray(arr))return;
+    arr.forEach(item=>{
+      if(!item||!item.url)return;
+      const img=new Image();
+      img.onload=()=>{
+        customBgList.push({id:item.id||("cbg_"+Date.now()),name:item.name||"自訂背景",img,url:item.url});
+        syncBgUI();
+      };
+      img.src=item.url;
+    });
+  }catch(_){}
+}
+
+function saveCustomBgs(){
+  try{
+    localStorage.setItem(BG_CUSTOM_STORAGE_KEY,JSON.stringify(customBgList.map(c=>({id:c.id,name:c.name,url:c.url}))));
+  }catch(_){}
+}
+
+function saveDeletedBgIds(){
+  try{localStorage.setItem(BG_DELETED_STORAGE_KEY,JSON.stringify(deletedBgIds));}catch(_){}
+}
 let bgMode="off";
 let bgEdgeFeather=2.5;
 let mpSelfieSeg=null,segInitStarted=false,segReady=false,segBusy=false,lastSegTime=0;
@@ -2332,7 +2406,7 @@ const bgPersonCtx=bgPersonCanvas.getContext('2d');
 const bgPresetCache={};
 
 function getAllBgModes(){
-  return BG_MODES.concat(customBgList.map(c=>({id:c.id,name:c.name,type:"custom",img:c.img,url:c.url})));
+  return BG_MODES.filter(m=>!deletedBgIds.includes(m.id)).concat(customBgList.map(c=>({id:c.id,name:c.name,type:"custom",img:c.img,url:c.url})));
 }
 
 function getPresetBgCanvas(id){
@@ -2425,6 +2499,23 @@ function renderBgModes(){
 
     const thumb=document.createElement('div');
     thumb.className="bg-mode-thumb";
+    if(m.type==="preset"||m.type==="custom"){
+      const dl=document.createElement('button');
+      dl.type="button";
+      dl.className="bg-dl-chip";
+      dl.innerText="⬇";
+      dl.title="下載此背景";
+      dl.onclick=(e)=>{e.stopPropagation();downloadBgItem(m);};
+      card.appendChild(dl);
+
+      const del=document.createElement('button');
+      del.type="button";
+      del.className="bg-del-chip";
+      del.innerText="✕";
+      del.title="刪除此背景";
+      del.onclick=(e)=>{e.stopPropagation();openDeleteBgModal(m);};
+      card.appendChild(del);
+    }
     if(m.type==="preset"){
       const tc=document.createElement('canvas');
       tc.width=90;tc.height=120;
@@ -2434,13 +2525,6 @@ function renderBgModes(){
       const im=document.createElement('img');
       im.src=m.url;
       thumb.appendChild(im);
-      const del=document.createElement('button');
-      del.type="button";
-      del.className="bg-del-chip";
-      del.innerText="✕";
-      del.title="移除此背景";
-      del.onclick=(e)=>{e.stopPropagation();removeCustomBg(m.id);};
-      card.appendChild(del);
     }else{
       thumb.innerText=m.icon||"🖼️";
     }
@@ -2479,6 +2563,34 @@ function onBgFeatherChange(){
   if(fVal)fVal.innerText=bgEdgeFeather.toFixed(1);
 }
 
+function downloadBgItem(m){
+  if(!m)return;
+  let url=m.url||'';
+  if(m.type==='preset'){
+    url=getPresetBgCanvas(m.id).toDataURL('image/png');
+  }
+  if(!url)return;
+  let ext='png';
+  if(url.startsWith('data:image/webp'))ext='webp';
+  else if(url.startsWith('data:image/jpeg'))ext='jpg';
+  const safeName=(m.name||'虛擬背景').replace(/[\\/:*?"<>|]/g,'_').trim();
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`${safeName}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function downloadSelectedBg(){
+  const m=getAllBgModes().find(x=>x.id===bgMode);
+  if(!m||(m.type!=='preset'&&m.type!=='custom')){
+    alert('請先選擇任一款「虛擬背景圖」或「自訂背景」才能下載！');
+    return;
+  }
+  downloadBgItem(m);
+}
+
 function handleCustomBgUpload(e){
   const files=Array.from(e.target.files||[]);
   files.forEach(f=>{
@@ -2490,6 +2602,7 @@ function handleCustomBgUpload(e){
         const id="cbg_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
         const shortName=f.name.replace(/\.[^.]+$/,"").slice(0,8)||"自訂背景";
         customBgList.push({id,name:shortName,img,url});
+        saveCustomBgs();
         setBgMode(id);
       };
       img.src=url;
@@ -2499,8 +2612,17 @@ function handleCustomBgUpload(e){
   e.target.value="";
 }
 
-function removeCustomBg(id){
-  customBgList=customBgList.filter(c=>c.id!==id);
+function deleteBgById(id){
+  const isCustom=customBgList.some(c=>c.id===id);
+  if(isCustom){
+    customBgList=customBgList.filter(c=>c.id!==id);
+    saveCustomBgs();
+  }else{
+    if(!deletedBgIds.includes(id)){
+      deletedBgIds.push(id);
+      saveDeletedBgIds();
+    }
+  }
   if(bgMode===id)bgMode="off";
   syncBgUI();
 }
@@ -2599,6 +2721,7 @@ function compositeVirtualBackground(targetCtx,w,h,personSrcCanvas,maskSrcCanvas,
   targetCtx.drawImage(bgFgCanvas,0,0,w,h);
 }
 
+loadSavedCustomBgs();
 syncBgUI();
 
 function startPreviewLoop(){
