@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <title>🎄 聖誕時光機</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous" defer></script>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -17,6 +18,21 @@ h1{margin:2px 0;font-size:clamp(18px,3.2vw,26px);letter-spacing:2px;color:#ffd93
 #boothScreen{display:none;justify-content:space-between}
 .step-tag{font-size:clamp(12px,2vw,14px);font-weight:bold;color:#ffd93d;letter-spacing:1px;margin:4px 0 6px;flex-shrink:0;text-align:center}
 .frame-grid{flex:1;width:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:4px 2px 6px;align-content:start}
+.frame-grid.mobile-carousel{display:flex;flex-direction:row;align-items:center;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:6px 12vw;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.frame-grid.mobile-carousel::-webkit-scrollbar{display:none}
+.frame-grid.mobile-carousel .frame-card{flex:0 0 var(--mobile-card-w,72vw);scroll-snap-align:center;border-width:2.5px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.frame-grid.mobile-carousel .frame-card .card-label{font-size:14px;padding:8px 8px}
+.frame-grid.mobile-carousel .frame-card.active::after{font-size:12px;padding:3px 9px;top:8px;right:8px}
+@media(max-width:639px) and (orientation:portrait){
+  #selectScreen{padding:2px 8px 4px}
+  .podium-header{padding:0 8px}
+  .sub-badge{display:none}
+  .step-tag{margin:2px 0 4px;font-size:12px}
+  .pager-bar{gap:6px;padding:4px 0}
+  .pager-bar button{padding:6px 11px;font-size:12px}
+  .select-footer{gap:6px;padding-top:6px}
+  #selectedLabel{font-size:12px}
+}
 @media(min-width:640px){.frame-grid{grid-template-columns:repeat(4,1fr);align-content:center}}
 @media(orientation:landscape) and (max-height:560px){.frame-grid{grid-template-columns:repeat(4,1fr)}}
 .pager-bar{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:4px 0 6px;flex-shrink:0}
@@ -119,9 +135,18 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
 @media(orientation:landscape) and (min-width:640px){
   body.booth-active .bottom-panel{width:256px;padding:10px 12px}
 }
-/* 美肌預設與微調面板 & 變身秀面板 */
-#beautyPanel,#arPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.9);border:1px solid rgba(255,217,61,.35);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
-#beautyPanel.open,#arPanel.open{display:block}
+/* 美肌預設與微調面板 & 變身秀面板 & 虛擬背景面板 */
+#beautyPanel,#arPanel,#bgPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.9);border:1px solid rgba(255,217,61,.35);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#beautyPanel.open,#arPanel.open,#bgPanel.open{display:block}
+.bg-modes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;max-height:150px;overflow-y:auto;padding-right:2px}
+.bg-modes-grid::-webkit-scrollbar{width:4px}
+.bg-modes-grid::-webkit-scrollbar-thumb{background:rgba(255,217,61,.35);border-radius:999px}
+.bg-mode-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 4px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);color:#eee;font-size:11px;font-weight:bold;cursor:pointer;box-shadow:none;line-height:1.2}
+.bg-mode-card.active{border-color:#ffd93d;background:rgba(255,217,61,.18);color:#ffd93d;box-shadow:0 0 10px rgba(255,217,61,.35)}
+.bg-mode-thumb{width:100%;aspect-ratio:4/3;border-radius:6px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(0,0,0,.35);overflow:hidden}
+.bg-mode-thumb img,.bg-mode-thumb canvas{width:100%;height:100%;object-fit:cover;display:block}
+.bg-mode-label{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:10px}
+.bg-del-chip{position:absolute;top:2px;right:2px;width:16px;height:16px;padding:0;border-radius:50%;background:rgba(22,16,44,.85);color:#ff7aa8;border:1px solid rgba(255,122,168,.6);font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:none}
 .beauty-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;font-weight:bold;color:#ffd93d}
 .beauty-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 .beauty-preset-btn{padding:5px 9px;font-size:11px;font-weight:bold;border-radius:999px;background:rgba(255,255,255,.1);color:#eee;border:1px solid rgba(255,255,255,.2);box-shadow:none;line-height:1.2}
@@ -242,6 +267,23 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
           <button class="beauty-mini-btn" onclick="toggleArPanel(false)">收合 ▾</button>
         </div>
       </div>
+      <div id="bgPanel">
+        <div class="beauty-panel-head">
+          <span>🏞️ 虛擬背景（Meet 風格人像去背）</span>
+          <span id="bgDetectBadge" style="color:#7dd3fc;font-weight:normal">待機中</span>
+        </div>
+        <input type="file" id="customBgInput" accept="image/*" multiple style="display:none" onchange="handleCustomBgUpload(event)">
+        <div class="bg-modes-grid" id="bgModes"></div>
+        <div class="beauty-slider-row" style="margin-bottom:6px">
+          <div class="beauty-slider-label"><span>邊緣柔化（羽化）</span><span class="val" id="valBgFeather">2.5</span></div>
+          <input type="range" id="sliderBgFeather" min="0" max="6" step="0.5" value="2.5" oninput="onBgFeatherChange()">
+        </div>
+        <div class="beauty-panel-actions">
+          <button class="beauty-mini-btn" onclick="document.getElementById('customBgInput').click()">＋ 上傳背景圖</button>
+          <button class="beauty-mini-btn" onclick="setBgMode('off')">✕ 關閉背景</button>
+          <button class="beauty-mini-btn" onclick="toggleBgPanel(false)">收合 ▾</button>
+        </div>
+      </div>
       <div id="timerGroup" class="timer-group">
         <span class="timer-label">⏱️ 延時</span>
         <button type="button" class="timer-btn active" data-delay="3" onclick="setPhotoDelay(3)">3秒</button>
@@ -252,6 +294,7 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
         <button id="backBtn" class="secondary" onclick="backToSelect()">⬅️ 重選相框</button>
         <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
         <button id="arBtn" onclick="toggleArPanel()">🎭 變身秀：關</button>
+        <button id="bgBtn" onclick="toggleBgPanel()">🏞️ 虛擬背景：關</button>
         <button id="remoteBtn" class="secondary" onclick="openRemoteModal()">📱 手機遙控快門</button>
         <button id="snapBtn" class="primary-pink" onclick="startCountdown()">📸 開始拍照</button>
         <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none">🔄 重拍一張</button>
@@ -1125,16 +1168,156 @@ function makeFrame(i){
     ctx.fillStyle="#DB2777";ctx.font="bold 26px 'Comic Sans MS','PingFang TC',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(getTodayDateStr(),w/2,1122);ctx.restore();
   }
+  function drawTangyuanBowl(cx,cy,scale=1,bowlColor="#DC2626",rimColor="#FACC15"){
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+    // 蒸氣
+    ctx.strokeStyle="rgba(255,255,255,0.72)";ctx.lineWidth=4;ctx.lineCap="round";
+    [-26,0,26].forEach((sx,idx)=>{
+      ctx.beginPath();ctx.moveTo(sx,-48);ctx.quadraticCurveTo(sx-10,-66,sx+4,-82-(idx%2)*8);ctx.stroke();
+    });
+    // 湯圓群（白、粉、黃、綠）
+    const balls=[[-28,-16,"#FFFFFF"],[24,-18,"#FDA4AF"],[0,-26,"#FDE68A"],[-14,-6,"#F9A8D4"],[14,-4,"#FFFFFF"],[36,-4,"#A7F3D0"],[-38,-2,"#FDE047"]];
+    balls.forEach(([bx,by,col])=>{
+      ctx.fillStyle=col;ctx.beginPath();ctx.arc(bx,by,15,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,0.65)";ctx.beginPath();ctx.arc(bx-4,by-5,4,0,Math.PI*2);ctx.fill();
+    });
+    // 瓷碗
+    ctx.fillStyle=bowlColor;
+    ctx.beginPath();ctx.moveTo(-62,-4);ctx.quadraticCurveTo(-56,54,0,58);ctx.quadraticCurveTo(56,54,62,-4);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=rimColor;ctx.lineWidth=4;ctx.stroke();
+    // 碗底與裝飾圓紋
+    ctx.fillStyle=rimColor;ctx.beginPath();ctx.roundRect(-24,54,48,10,4);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.22)";ctx.beginPath();ctx.arc(-20,24,8,0,Math.PI*2);ctx.arc(0,28,8,0,Math.PI*2);ctx.arc(20,24,8,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function drawLantern(cx,cy,scale=1,bodyCol="#EF4444",goldCol="#FACC15"){
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+    ctx.strokeStyle=goldCol;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-66);ctx.lineTo(0,-38);ctx.stroke();
+    ctx.fillStyle=bodyCol;ctx.beginPath();ctx.ellipse(0,0,34,40,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(254,240,138,0.55)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(0,0,16,40,0,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=goldCol;ctx.beginPath();ctx.roundRect(-18,-42,36,8,3);ctx.roundRect(-16,35,32,8,3);ctx.fill();
+    // 流蘇
+    ctx.strokeStyle=goldCol;ctx.lineWidth=2.5;
+    [-6,0,6].forEach(tx=>{ctx.beginPath();ctx.moveTo(tx,43);ctx.lineTo(tx,66);ctx.stroke();});
+    ctx.restore();
+  }
+  if(i===26){
+    // 款式 26：🏮 土庫冬至・暖心團圓紅金框
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.28,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(153,27,27,0)");vig.addColorStop(0.76,"rgba(153,27,27,0.22)");vig.addColorStop(1,"rgba(127,29,29,0.72)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+    const bot=ctx.createLinearGradient(0,h*0.78,0,h);
+    bot.addColorStop(0,"rgba(127,29,29,0)");bot.addColorStop(0.65,"rgba(153,27,27,0.45)");bot.addColorStop(1,"rgba(127,29,29,0.86)");
+    ctx.fillStyle=bot;ctx.fillRect(0,h*0.78,w,h*0.22);
+    ctx.strokeStyle="#FACC15";ctx.lineWidth=14;ctx.strokeRect(20,20,w-40,h-40);
+    ctx.strokeStyle="#EF4444";ctx.lineWidth=6;ctx.strokeRect(34,34,w-68,h-68);
+    drawLantern(96,112,1.0,"#DC2626","#FDE047");
+    drawLantern(w-96,112,1.0,"#DC2626","#FDE047");
+    drawTangyuanBowl(118,1068,0.96,"#B91C1C","#FACC15");
+    drawTangyuanBowl(w-118,1068,0.96,"#B91C1C","#FACC15");
+    ctx.save();
+    ctx.fillStyle="rgba(255,251,235,0.94)";ctx.strokeStyle="#FACC15";ctx.lineWidth=5;
+    ctx.beginPath();ctx.roundRect(218,1016,464,134,26);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#DC2626";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.roundRect(226,1024,448,118,20);ctx.stroke();
+    drawMarkerText(ctx,"🏮 土庫冬至慶團圓",w/2,1066,"900 42px 'PingFang TC','Microsoft JhengHei',sans-serif","#991B1B");
+    ctx.fillStyle="#B45309";ctx.font="bold 24px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("吃湯圓・添好運｜"+getTodayDateStr(),w/2,1116);
+    ctx.restore();
+  }
+  if(i===27){
+    // 款式 27：🥣 冬至吃湯圓・幸福滿滿拍立得
+    ctx.fillStyle="#FFFDF7";
+    ctx.fillRect(0,0,w,64);ctx.fillRect(0,0,54,h);ctx.fillRect(w-54,0,54,h);ctx.fillRect(0,h-210,w,210);
+    ctx.strokeStyle="#F59E0B";ctx.lineWidth=5;ctx.strokeRect(54,64,w-108,h-274);
+    // 頂部小湯圓串
+    [[140,32,"#FDA4AF"],[200,32,"#FFFFFF"],[260,32,"#FDE047"],[640,32,"#A7F3D0"],[700,32,"#FDA4AF"],[760,32,"#FFFFFF"]].forEach(([bx,by,col])=>{
+      ctx.fillStyle=col;ctx.strokeStyle="#F59E0B";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(bx,by,15,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });
+    drawTangyuanBowl(130,1080,1.0,"#EA580C","#FEF08A");
+    drawTangyuanBowl(w-130,1080,1.0,"#EA580C","#FEF08A");
+    drawMarkerText(ctx,"🥣 土庫冬至慶團圓",w/2,1055,"900 46px 'PingFang TC','Microsoft JhengHei',sans-serif","#B45309");
+    ctx.fillStyle="#DC2626";ctx.font="bold 26px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("冬至吃湯圓・幸福又圓滿｜"+getTodayDateStr(),w/2,1122);
+  }
+  if(i===28){
+    // 款式 28：🍊 土庫冬至・金橘圓滿福氣框
+    const vig=ctx.createRadialGradient(w*0.5,h*0.45,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(234,88,12,0)");vig.addColorStop(0.74,"rgba(245,158,11,0.18)");vig.addColorStop(1,"rgba(180,83,9,0.62)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+    const bot=ctx.createLinearGradient(0,h*0.78,0,h);
+    bot.addColorStop(0,"rgba(255,251,235,0)");bot.addColorStop(0.6,"rgba(254,243,199,0.55)");bot.addColorStop(1,"rgba(254,243,199,0.92)");
+    ctx.fillStyle=bot;ctx.fillRect(0,h*0.78,w,h*0.22);
+    // 左右大吉橘子
+    [[96,96],[w-96,96]].forEach(([ox,oy])=>{
+      ctx.save();ctx.translate(ox,oy);
+      ctx.fillStyle="#F97316";ctx.beginPath();ctx.arc(0,8,34,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#16A34A";ctx.beginPath();ctx.ellipse(10,-28,16,8,-0.4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,0.45)";ctx.beginPath();ctx.arc(-10,-4,8,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+    drawCrownSeal(ctx,w-115,1065,0.12,"#EA580C","#FACC15","#FFFFFF","大吉");
+    drawTangyuanBowl(124,1065,0.98,"#D97706","#FEF08A");
+    ctx.save();ctx.fillStyle="rgba(255,255,255,0.9)";ctx.strokeStyle="#EA580C";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(225,1018,450,130,26);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"土庫冬至・圓圓滿滿",w/2,1066,"900 42px 'PingFang TC','Microsoft JhengHei',sans-serif","#C2410C");
+    ctx.fillStyle="#B45309";ctx.font="bold 24px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("🍊 歲末團圓紀念｜"+getTodayDateStr(),w/2,1116);ctx.restore();
+  }
+  if(i===29){
+    // 款式 29：🌙 冬至團圓夜・溫暖湯圓派對
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(15,23,42,0)");vig.addColorStop(0.74,"rgba(30,58,138,0.22)");vig.addColorStop(1,"rgba(15,23,42,0.78)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+    // 頂部暖黃星光與彎月
+    [[110,85,18],[240,58,12],[660,58,12],[790,85,18],[88,360,14],[812,360,14]].forEach(([sx,sy,sr],idx)=>drawStar(ctx,sx,sy,sr,"#FDE047",idx*0.3));
+    drawTangyuanBowl(124,1055,1.02,"#2563EB","#FDE047");
+    drawLantern(w-108,1045,0.95,"#F59E0B","#FEF08A");
+    ctx.save();ctx.fillStyle="rgba(15,23,42,0.82)";ctx.strokeStyle="#FDE047";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(220,1018,460,132,26);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"🌙 土庫冬至團圓夜",w/2,1065,"900 42px 'PingFang TC','Microsoft JhengHei',sans-serif","#FDE047");
+    ctx.fillStyle="#BAE6FD";ctx.font="bold 24px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("暖心相聚・幸福過冬｜"+getTodayDateStr(),w/2,1116);ctx.restore();
+  }
+  if(i===30){
+    // 款式 30：🌸 土庫冬至・粉嫩湯圓好運框
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.26,w*0.5,h*0.5,w*0.78);
+    vig.addColorStop(0,"rgba(244,114,182,0)");vig.addColorStop(0.72,"rgba(251,146,192,0.18)");vig.addColorStop(1,"rgba(190,24,93,0.54)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+    drawBow(ctx,118,86,-0.22,"#FB7185");
+    drawBow(ctx,w-118,86,0.22,"#FB7185");
+    drawTangyuanBowl(124,1055,1.02,"#EC4899","#FEF08A");
+    drawTangyuanBowl(w-124,1055,1.02,"#EC4899","#FEF08A");
+    ctx.save();ctx.fillStyle="rgba(255,255,255,0.88)";ctx.strokeStyle="#EC4899";ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(225,1018,450,132,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,"🌸 土庫冬至・好運團圓",w/2,1066,"900 40px 'PingFang TC','Microsoft JhengHei',sans-serif","#BE185D");
+    ctx.fillStyle="#DB2777";ctx.font="bold 24px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("吃甜湯圓・事事圓滿｜"+getTodayDateStr(),w/2,1116);ctx.restore();
+  }
   return c.toDataURL('image/png');
 }
 
 let lastRenderedDate=getTodayDateStr(),activeBuiltInIndex=1,selectedFrameId="f1",currentPage=1;
 const PAGE_SIZE=4;
-const FRAME_ORDER_STORAGE_KEY='photobooth_frame_order_v1';
+const FRAME_ORDER_STORAGE_KEY='photobooth_frame_order_v2';
 const FRAME_DELETED_STORAGE_KEY='photobooth_frame_deleted_v1';
 const DELETE_FRAME_PASSWORD='2140';
 const frameList=[];
 let reorderMode=false,draggedFrameIdx=-1,pendingDeleteFrameId=null;
+
+function isMobileCarousel(){
+  return window.innerWidth<640&&window.innerHeight>=window.innerWidth;
+}
+
+function scrollSelectedCardIntoView(smooth=true){
+  if(!isMobileCarousel())return;
+  const activeCard=selectorContainer.querySelector('.frame-card.active');
+  if(activeCard){
+    activeCard.scrollIntoView({behavior:smooth?'smooth':'auto',inline:'center',block:'nearest'});
+  }
+}
 
 function selectFrameItem(item){
   selectedFrameId=item.id;
@@ -1142,14 +1325,28 @@ function selectFrameItem(item){
   frameOverlay.src=item.url;
   document.getElementById('selectedLabel').innerText="目前選擇："+item.name;
   renderFramePage();
+  requestAnimationFrame(()=>scrollSelectedCardIntoView(true));
 }
 
 function renderFramePage(){
-  const totalPages=Math.max(1,Math.ceil(frameList.length/PAGE_SIZE));
-  if(currentPage>totalPages)currentPage=totalPages;
-  if(currentPage<1)currentPage=1;
-  const start=(currentPage-1)*PAGE_SIZE;
-  const pageItems=frameList.slice(start,start+PAGE_SIZE);
+  const mobile=isMobileCarousel();
+  selectorContainer.classList.toggle('mobile-carousel',mobile);
+  const stepTag=document.querySelector('#selectScreen .step-tag');
+  if(stepTag){
+    stepTag.innerText=mobile?"STEP 1｜左右滑動挑選相框（點擊即選取）":"STEP 1｜請挑選相框（每頁顯示 4 款）";
+  }
+
+  let pageItems=[],start=0;
+  if(mobile){
+    pageItems=frameList;
+    start=0;
+  }else{
+    const totalPages=Math.max(1,Math.ceil(frameList.length/PAGE_SIZE));
+    if(currentPage>totalPages)currentPage=totalPages;
+    if(currentPage<1)currentPage=1;
+    start=(currentPage-1)*PAGE_SIZE;
+    pageItems=frameList.slice(start,start+PAGE_SIZE);
+  }
   selectorContainer.innerHTML="";
   pageItems.forEach((item,localIdx)=>{
     const globalIdx=start+localIdx;
@@ -1182,12 +1379,39 @@ function renderFramePage(){
     btn.onclick=()=>selectFrameItem(item);
     selectorContainer.appendChild(btn);
   });
-  document.getElementById('pageIndicator').innerText=`第 ${currentPage} / ${totalPages} 頁`;
-  document.getElementById('prevPageBtn').disabled=(currentPage<=1);
-  document.getElementById('nextPageBtn').disabled=(currentPage>=totalPages);
+  if(mobile){
+    const activeIdx=Math.max(0,frameList.findIndex(f=>f.id===selectedFrameId));
+    document.getElementById('pageIndicator').innerText=`第 ${activeIdx+1} / ${Math.max(1,frameList.length)} 款`;
+    const prevBtn=document.getElementById('prevPageBtn');
+    const nextBtn=document.getElementById('nextPageBtn');
+    prevBtn.innerText='◀ 上一款';
+    nextBtn.innerText='下一款 ▶';
+    prevBtn.disabled=activeIdx<=0;
+    nextBtn.disabled=activeIdx>=frameList.length-1;
+  }else{
+    const totalPages=Math.max(1,Math.ceil(frameList.length/PAGE_SIZE));
+    document.getElementById('pageIndicator').innerText=`第 ${currentPage} / ${totalPages} 頁`;
+    const prevBtn=document.getElementById('prevPageBtn');
+    const nextBtn=document.getElementById('nextPageBtn');
+    prevBtn.innerText='◀ 上一頁';
+    nextBtn.innerText='下一頁 ▶';
+    prevBtn.disabled=(currentPage<=1);
+    nextBtn.disabled=(currentPage>=totalPages);
+  }
+  requestAnimationFrame(()=>{
+    fitSelectGrid();
+    if(mobile)scrollSelectedCardIntoView(false);
+  });
 }
 
 function changePage(delta){
+  if(isMobileCarousel()){
+    if(!frameList.length)return;
+    const curIdx=Math.max(0,frameList.findIndex(f=>f.id===selectedFrameId));
+    const nextIdx=Math.max(0,Math.min(frameList.length-1,curIdx+delta));
+    if(nextIdx!==curIdx)selectFrameItem(frameList[nextIdx]);
+    return;
+  }
   currentPage+=delta;
   renderFramePage();
 }
@@ -1359,8 +1583,8 @@ function handleCustomFrames(e){
   e.target.value="";
 }
 
-const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","✨ 金色星光聖誕樹景深","🧦 暖爐壁爐聖誕夜","🛷 奇幻雪夜極光雪橇","🎀 粉紅甜美雪花派對"];
-const DEFAULT_FRAME_ORDER=[21,22,23,24,25,17,18,19,20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","✨ 金色星光聖誕樹景深","🧦 暖爐壁爐聖誕夜","🛷 奇幻雪夜極光雪橇","🎀 粉紅甜美雪花派對","🏮 土庫冬至・暖心團圓紅金","🥣 冬至吃湯圓・幸福拍立得","🍊 土庫冬至・金橘圓滿福氣","🌙 冬至團圓夜・湯圓派對","🌸 土庫冬至・粉嫩好運框"];
+const DEFAULT_FRAME_ORDER=[21,22,23,24,25,17,18,19,20,26,27,28,29,30,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
 const frameOrder=loadFrameOrder(DEFAULT_FRAME_ORDER);
 frameOrder.forEach(i=>{
   frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:makeFrame(i),builtInIdx:i});
@@ -1372,6 +1596,16 @@ setInterval(syncFrameDates,30000);
 function fitSelectGrid(){
   const grid=document.getElementById('frameSelector');
   if(!grid||grid.offsetParent===null)return;
+  if(isMobileCarousel()){
+    grid.style.gridTemplateColumns='';
+    grid.style.justifyContent='';
+    const lblH=34;
+    const maxW=grid.clientWidth*0.78;
+    const maxH=(grid.clientHeight-16-lblH)*3/4;
+    const cardW=Math.max(150,Math.floor(Math.min(maxW,maxH)));
+    grid.style.setProperty('--mobile-card-w',cardW+'px');
+    return;
+  }
   const cols=(window.innerWidth>=640||(window.innerWidth>window.innerHeight&&window.innerHeight<=580))?4:2;
   const rows=cols===4?1:2;
   const gap=10,lblH=28;
@@ -1405,8 +1639,27 @@ if(window.ResizeObserver){
   if(boothWrapEl)new ResizeObserver(fitBoothBox).observe(boothWrapEl);
   if(frameGridEl)new ResizeObserver(fitSelectGrid).observe(frameGridEl);
 }
-window.addEventListener('resize',()=>{fitSelectGrid();fitBoothBox();});
-window.addEventListener('orientationchange',()=>setTimeout(()=>{fitSelectGrid();fitBoothBox();},150));
+let lastMobileCarouselState=isMobileCarousel();
+window.addEventListener('resize',()=>{
+  const nextMobile=isMobileCarousel();
+  if(nextMobile!==lastMobileCarouselState){
+    lastMobileCarouselState=nextMobile;
+    renderFramePage();
+  }else{
+    fitSelectGrid();
+  }
+  fitBoothBox();
+});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{
+  const nextMobile=isMobileCarousel();
+  if(nextMobile!==lastMobileCarouselState){
+    lastMobileCarouselState=nextMobile;
+    renderFramePage();
+  }else{
+    fitSelectGrid();
+  }
+  fitBoothBox();
+},150));
 requestAnimationFrame(fitSelectGrid);
 
 function enterCameraMode(){
@@ -1424,6 +1677,7 @@ function backToSelect(){
   stopPreviewLoop();
   toggleBeautyPanel(false);
   toggleArPanel(false);
+  toggleBgPanel(false);
   resetBooth();
   document.body.classList.remove('booth-active');
   document.getElementById('boothScreen').style.display='none';
@@ -1452,6 +1706,7 @@ function setPhotoDelay(sec){
 function startCountdown(){
   toggleBeautyPanel(false);
   toggleArPanel(false);
+  toggleBgPanel(false);
   if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
   document.getElementById('snapBtn').disabled=true;
   document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=true);
@@ -1554,7 +1809,10 @@ function toggleBeautyPanel(forceState){
   const panel=document.getElementById('beautyPanel');
   if(!panel)return;
   const next=typeof forceState==='boolean'?forceState:!panel.classList.contains('open');
-  if(next){const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');}
+  if(next){
+    const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');
+    const bgp=document.getElementById('bgPanel');if(bgp)bgp.classList.remove('open');
+  }
   panel.classList.toggle('open',next);
   requestAnimationFrame(fitBoothBox);
 }
@@ -1791,6 +2049,8 @@ function toggleArPanel(forceState){
   if(next){
     const bp=document.getElementById('beautyPanel');
     if(bp)bp.classList.remove('open');
+    const bgp=document.getElementById('bgPanel');
+    if(bgp)bgp.classList.remove('open');
     if(arMode==="off")setArMode("party");
   }
   panel.classList.toggle('open',next);
@@ -2047,6 +2307,300 @@ function drawARShowOnCanvas(ctx,w,h,splitX=-1){
 
 syncArUI();
 
+/* ===== Google Meet 風格虛擬背景（MediaPipe SelfieSegmentation） ===== */
+const BG_MODES=[
+  {id:"off",name:"關閉",icon:"🚫",type:"off"},
+  {id:"blur_soft",name:"輕度虛化",icon:"💧",type:"blur",blurPx:6},
+  {id:"blur_strong",name:"強力虛化",icon:"🌫️",type:"blur",blurPx:16},
+  {id:"xmas_cozy",name:"溫馨壁爐",icon:"🎄",type:"preset"},
+  {id:"aurora_snow",name:"極光雪夜",icon:"❄️",type:"preset"},
+  {id:"gold_bokeh",name:"派對散景",icon:"✨",type:"preset"},
+  {id:"north_pole",name:"北極雪屋",icon:"🎅",type:"preset"}
+];
+let customBgList=[]; // [{id, name, img, url}]
+let bgMode="off";
+let bgEdgeFeather=2.5;
+let mpSelfieSeg=null,segInitStarted=false,segReady=false,segBusy=false,lastSegTime=0;
+let segEngineLabel="待機中";
+
+const bgMaskCanvas=document.createElement('canvas');
+const bgMaskCtx=bgMaskCanvas.getContext('2d');
+const bgFgCanvas=document.createElement('canvas');
+const bgFgCtx=bgFgCanvas.getContext('2d');
+const bgPersonCanvas=document.createElement('canvas');
+const bgPersonCtx=bgPersonCanvas.getContext('2d');
+const bgPresetCache={};
+
+function getAllBgModes(){
+  return BG_MODES.concat(customBgList.map(c=>({id:c.id,name:c.name,type:"custom",img:c.img,url:c.url})));
+}
+
+function getPresetBgCanvas(id){
+  if(bgPresetCache[id])return bgPresetCache[id];
+  const c=document.createElement('canvas');
+  c.width=900;c.height=1200;
+  const ctx=c.getContext('2d');
+  const w=900,h=1200;
+
+  if(id==="xmas_cozy"){
+    const bg=ctx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#1a0f12");bg.addColorStop(0.55,"#3b1818");bg.addColorStop(1,"#1f0d0a");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    // 暖色壁爐光暈
+    const glow=ctx.createRadialGradient(w*0.22,h*0.85,20,w*0.22,h*0.85,460);
+    glow.addColorStop(0,"rgba(255,155,60,0.65)");glow.addColorStop(0.5,"rgba(255,90,30,0.22)");glow.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    // 右側模糊聖誕樹剪影與暖黃燈串
+    ctx.fillStyle="rgba(16,48,28,0.85)";
+    for(let t=0;t<4;t++){
+      ctx.beginPath();
+      const topY=260+t*140,halfW=110+t*55;
+      ctx.moveTo(w*0.78,topY);ctx.lineTo(w*0.78-halfW,topY+220);ctx.lineTo(w*0.78+halfW,topY+220);ctx.closePath();ctx.fill();
+    }
+    const lights=[[0.12,0.12,"#ffd93d",18],[0.28,0.08,"#ff7aa8",14],[0.45,0.14,"#ffd93d",20],[0.64,0.09,"#7dd3fc",15],[0.84,0.13,"#ffd93d",18],[0.76,0.34,"#ffd93d",16],[0.83,0.48,"#ff5c7c",15],[0.70,0.58,"#ffd93d",18],[0.88,0.68,"#7dd3fc",14],[0.75,0.78,"#ffd93d",17]];
+    lights.forEach(([lx,ly,col,r])=>{
+      const g=ctx.createRadialGradient(w*lx,h*ly,2,w*lx,h*ly,r*2.6);
+      g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(w*lx,h*ly,r*2.6,0,Math.PI*2);ctx.fill();
+    });
+  }else if(id==="aurora_snow"){
+    const bg=ctx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#060b24");bg.addColorStop(0.55,"#0f2447");bg.addColorStop(1,"#16365c");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    // 極光光帶
+    const au1=ctx.createLinearGradient(0,120,w,520);
+    au1.addColorStop(0,"rgba(46,232,167,0)");au1.addColorStop(0.35,"rgba(46,232,167,0.38)");au1.addColorStop(0.7,"rgba(125,211,252,0.32)");au1.addColorStop(1,"rgba(167,139,250,0)");
+    ctx.fillStyle=au1;
+    ctx.beginPath();ctx.moveTo(0,260);ctx.bezierCurveTo(260,120,620,420,w,200);ctx.lineTo(w,520);ctx.bezierCurveTo(600,620,280,360,0,500);ctx.closePath();ctx.fill();
+    // 星空與雪花
+    for(let i=0;i<70;i++){
+      const sx=(i*137)%w,sy=(i*251)%(h*0.75),sr=(i%3)+1.2;
+      ctx.fillStyle=`rgba(255,255,255,${0.35+(i%5)*0.12})`;
+      ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fill();
+    }
+    // 遠景雪坡
+    ctx.fillStyle="#d8ecff";
+    ctx.beginPath();ctx.moveTo(0,h*0.86);ctx.quadraticCurveTo(w*0.5,h*0.79,w,h*0.88);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  }else if(id==="gold_bokeh"){
+    const bg=ctx.createLinearGradient(0,0,w,h);
+    bg.addColorStop(0,"#1a1033");bg.addColorStop(0.5,"#2e1645");bg.addColorStop(1,"#160b29");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    const cols=["rgba(255,217,61,0.28)","rgba(255,179,107,0.24)","rgba(245,177,238,0.22)","rgba(255,244,184,0.32)"];
+    for(let i=0;i<42;i++){
+      const bx=((i*193+47)%100)/100*w,by=((i*317+89)%100)/100*h,br=28+(i*29)%85;
+      const g=ctx.createRadialGradient(bx,by,br*0.1,bx,by,br);
+      const col=cols[i%cols.length];
+      g.addColorStop(0,col);g.addColorStop(0.75,col);g.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
+    }
+  }else if(id==="north_pole"){
+    const bg=ctx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#1b3b6f");bg.addColorStop(0.6,"#3a6ea5");bg.addColorStop(1,"#b8dcff");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#f0f7ff";
+    ctx.beginPath();ctx.moveTo(0,h*0.78);ctx.quadraticCurveTo(w*0.3,h*0.72,w*0.65,h*0.79);ctx.quadraticCurveTo(w*0.85,h*0.83,w,h*0.76);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+    // 遠處小木屋暖光
+    ctx.fillStyle="#7c3f2c";ctx.fillRect(w*0.12,h*0.67,130,90);
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(w*0.12-16,h*0.67);ctx.lineTo(w*0.12+65,h*0.60);ctx.lineTo(w*0.12+146,h*0.67);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#ffd93d";ctx.fillRect(w*0.12+25,h*0.67+28,32,32);ctx.fillRect(w*0.12+75,h*0.67+28,32,32);
+    for(let i=0;i<55;i++){
+      const sx=(i*163)%w,sy=(i*229)%h,sr=3+(i%5)*1.6;
+      ctx.fillStyle="rgba(255,255,255,0.75)";
+      ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fill();
+    }
+  }
+  bgPresetCache[id]=c;
+  return c;
+}
+
+function renderBgModes(){
+  const box=document.getElementById('bgModes');
+  if(!box)return;
+  box.innerHTML="";
+  getAllBgModes().forEach(m=>{
+    const card=document.createElement('button');
+    card.type="button";
+    card.className="bg-mode-card"+(m.id===bgMode?" active":"");
+    card.onclick=()=>setBgMode(m.id);
+
+    const thumb=document.createElement('div');
+    thumb.className="bg-mode-thumb";
+    if(m.type==="preset"){
+      const tc=document.createElement('canvas');
+      tc.width=90;tc.height=120;
+      tc.getContext('2d').drawImage(getPresetBgCanvas(m.id),0,0,90,120);
+      thumb.appendChild(tc);
+    }else if(m.type==="custom"){
+      const im=document.createElement('img');
+      im.src=m.url;
+      thumb.appendChild(im);
+      const del=document.createElement('button');
+      del.type="button";
+      del.className="bg-del-chip";
+      del.innerText="✕";
+      del.title="移除此背景";
+      del.onclick=(e)=>{e.stopPropagation();removeCustomBg(m.id);};
+      card.appendChild(del);
+    }else{
+      thumb.innerText=m.icon||"🖼️";
+    }
+    const lbl=document.createElement('div');
+    lbl.className="bg-mode-label";
+    lbl.innerText=m.name;
+    card.appendChild(thumb);
+    card.appendChild(lbl);
+    box.appendChild(card);
+  });
+}
+
+function syncBgUI(){
+  const m=getAllBgModes().find(x=>x.id===bgMode)||BG_MODES[0];
+  const btn=document.getElementById('bgBtn');
+  if(btn)btn.innerText=bgMode==="off"?"🏞️ 虛擬背景：關":"🏞️ 背景："+m.name;
+  const badge=document.getElementById('bgDetectBadge');
+  if(badge){
+    badge.innerText=bgMode==="off"?"已關閉":segEngineLabel;
+  }
+  const fVal=document.getElementById('valBgFeather');
+  if(fVal)fVal.innerText=bgEdgeFeather.toFixed(1);
+  renderBgModes();
+}
+
+function setBgMode(id){
+  bgMode=id;
+  if(bgMode!=="off"&&!segInitStarted)initSelfieSegmentation();
+  syncBgUI();
+}
+
+function onBgFeatherChange(){
+  const sl=document.getElementById('sliderBgFeather');
+  if(sl)bgEdgeFeather=parseFloat(sl.value)||0;
+  const fVal=document.getElementById('valBgFeather');
+  if(fVal)fVal.innerText=bgEdgeFeather.toFixed(1);
+}
+
+function handleCustomBgUpload(e){
+  const files=Array.from(e.target.files||[]);
+  files.forEach(f=>{
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      const url=ev.target.result;
+      const img=new Image();
+      img.onload=()=>{
+        const id="cbg_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+        const shortName=f.name.replace(/\.[^.]+$/,"").slice(0,8)||"自訂背景";
+        customBgList.push({id,name:shortName,img,url});
+        setBgMode(id);
+      };
+      img.src=url;
+    };
+    reader.readAsDataURL(f);
+  });
+  e.target.value="";
+}
+
+function removeCustomBg(id){
+  customBgList=customBgList.filter(c=>c.id!==id);
+  if(bgMode===id)bgMode="off";
+  syncBgUI();
+}
+
+function toggleBgPanel(forceState){
+  const panel=document.getElementById('bgPanel');
+  if(!panel)return;
+  const next=typeof forceState==='boolean'?forceState:!panel.classList.contains('open');
+  if(next){
+    const bp=document.getElementById('beautyPanel');if(bp)bp.classList.remove('open');
+    const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');
+    if(!segInitStarted)initSelfieSegmentation();
+  }
+  panel.classList.toggle('open',next);
+  requestAnimationFrame(fitBoothBox);
+}
+
+function initSelfieSegmentation(){
+  if(segInitStarted)return;
+  segInitStarted=true;
+  if(typeof window.SelfieSegmentation==='undefined'){
+    segEngineLabel="離線模式（無法載入 AI 去背）";
+    syncBgUI();
+    return;
+  }
+  segEngineLabel="⏳ 載入 AI 去背中...";
+  syncBgUI();
+  try{
+    mpSelfieSeg=new window.SelfieSegmentation({
+      locateFile:(file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+    });
+    mpSelfieSeg.setOptions({modelSelection:1});
+    mpSelfieSeg.onResults((results)=>{
+      segBusy=false;
+      if(results&&results.segmentationMask){
+        const mw=rawPreviewCanvas.width||360,mh=rawPreviewCanvas.height||480;
+        if(bgMaskCanvas.width!==mw||bgMaskCanvas.height!==mh){
+          bgMaskCanvas.width=mw;bgMaskCanvas.height=mh;
+        }
+        bgMaskCtx.clearRect(0,0,mw,mh);
+        bgMaskCtx.drawImage(results.segmentationMask,0,0,mw,mh);
+        if(!segReady){
+          segReady=true;
+          segEngineLabel="AI 人像去背就緒";
+          const badge=document.getElementById('bgDetectBadge');
+          if(badge&&bgMode!=="off")badge.innerText=segEngineLabel;
+        }
+      }
+    });
+  }catch(e){
+    mpSelfieSeg=null;
+    segEngineLabel="AI 去背初始化失敗";
+    syncBgUI();
+  }
+}
+
+function drawVirtualBackgroundLayer(targetCtx,w,h,blurSrcCanvas){
+  const m=getAllBgModes().find(x=>x.id===bgMode);
+  if(!m||m.type==="off")return;
+  if(m.type==="blur"){
+    const src=blurSrcCanvas||rawPreviewCanvas;
+    const scalePad=Math.ceil(w*0.04);
+    targetCtx.save();
+    targetCtx.filter=`blur(${Math.max(1,(m.blurPx||8)*(w/360)).toFixed(1)}px)`;
+    targetCtx.drawImage(src,-scalePad,-scalePad,w+scalePad*2,h+scalePad*2);
+    targetCtx.restore();
+  }else if(m.type==="preset"){
+    targetCtx.drawImage(getPresetBgCanvas(m.id),0,0,w,h);
+  }else if(m.type==="custom"&&m.img){
+    const iw=m.img.naturalWidth||m.img.width||w,ih=m.img.naturalHeight||m.img.height||h;
+    const ir=iw/ih,tr=w/h;
+    let sx=0,sy=0,sw=iw,sh=ih;
+    if(ir>tr){sw=sh*tr;sx=(iw-sw)/2;}
+    else{sh=sw/tr;sy=(ih-sh)/2;}
+    targetCtx.drawImage(m.img,sx,sy,sw,sh,0,0,w,h);
+  }
+}
+
+function compositeVirtualBackground(targetCtx,w,h,personSrcCanvas,maskSrcCanvas,blurSrcCanvas){
+  if(bgFgCanvas.width!==w||bgFgCanvas.height!==h){
+    bgFgCanvas.width=w;bgFgCanvas.height=h;
+  }
+  bgFgCtx.save();
+  bgFgCtx.globalCompositeOperation='source-over';
+  bgFgCtx.filter='none';
+  bgFgCtx.clearRect(0,0,w,h);
+  bgFgCtx.drawImage(personSrcCanvas,0,0,w,h);
+  bgFgCtx.globalCompositeOperation='destination-in';
+  if(bgEdgeFeather>0){
+    bgFgCtx.filter=`blur(${(bgEdgeFeather*(w/360)).toFixed(1)}px)`;
+  }
+  bgFgCtx.drawImage(maskSrcCanvas,0,0,w,h);
+  bgFgCtx.restore();
+
+  drawVirtualBackgroundLayer(targetCtx,w,h,blurSrcCanvas);
+  targetCtx.drawImage(bgFgCanvas,0,0,w,h);
+}
+
+syncBgUI();
+
 function startPreviewLoop(){
   if(previewRafId)return;
   const pw=360,ph=480;
@@ -2073,9 +2627,26 @@ function startPreviewLoop(){
         }
       }
 
+      // 非同步人像去背（MediaPipe SelfieSegmentation）
+      if(bgMode!=="off"&&ts-lastSegTime>=48){
+        lastSegTime=ts;
+        if(mpSelfieSeg&&!segBusy){
+          segBusy=true;
+          mpSelfieSeg.send({image:rawPreviewCanvas}).catch(()=>{segBusy=false;});
+        }
+      }
+
       const splitX=splitCompareEnabled?Math.round(pw*splitRatio):-1;
       applySkinRetouchToImageData(imgData,pw,ph,beautyParams,splitX);
-      pCtx.putImageData(imgData,0,0);
+      if(bgMode!=="off"&&segReady){
+        if(bgPersonCanvas.width!==pw||bgPersonCanvas.height!==ph){
+          bgPersonCanvas.width=pw;bgPersonCanvas.height=ph;
+        }
+        bgPersonCtx.putImageData(imgData,0,0);
+        compositeVirtualBackground(pCtx,pw,ph,bgPersonCanvas,bgMaskCanvas,rawPreviewCanvas);
+      }else{
+        pCtx.putImageData(imgData,0,0);
+      }
       drawARShowOnCanvas(pCtx,pw,ph,splitX);
     }
     previewRafId=requestAnimationFrame(step);
@@ -2093,18 +2664,26 @@ syncBeautyUI();
 function takePhoto(){
   syncFrameDates();
   toggleArPanel(false);
+  toggleBgPanel(false);
   document.getElementById('splitCompareOverlay').style.display='none';
   const w=900,h=1200;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
   if(video.srcObject){
     drawMirroredVideoToCtx(ctx,w,h);
     applyBeautyToCanvas(ctx,w,h);
+    if(bgMode!=="off"&&segReady){
+      if(bgPersonCanvas.width!==w||bgPersonCanvas.height!==h){
+        bgPersonCanvas.width=w;bgPersonCanvas.height=h;
+      }
+      bgPersonCtx.drawImage(canvas,0,0,w,h);
+      compositeVirtualBackground(ctx,w,h,bgPersonCanvas,bgMaskCanvas,bgPersonCanvas);
+    }
     drawARShowOnCanvas(ctx,w,h,-1);
   }else{
     ctx.fillStyle="#2c3e50";ctx.fillRect(0,0,w,h);ctx.fillStyle="#ecf0f1";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("測試模擬畫面（未偵測到鏡頭）",w/2,h/2);
   }
   ctx.drawImage(frameOverlay,0,0,w,h);
   const d=canvas.toDataURL('image/jpeg',0.9);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
   publishHostAck({status:'done'});
   requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
@@ -2159,10 +2738,11 @@ function closeQrModal(){document.getElementById('qrModal').style.display='none';
 function resetBooth(){
   if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
   countdownEl.style.display='none';
-  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';
+  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('bgBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';
   document.getElementById('retakeBtn').style.display='none';document.getElementById('downloadBtn').style.display='none';document.getElementById('qrBtn').style.display='none';
   if(video.srcObject)startPreviewLoop();
   syncBeautyUI();
+  syncBgUI();
   statusText.innerText=video.srcObject?"✨ 準備好就按下拍照！":"請點擊畫面中央啟動相機";
   publishHostAck({status:'ready'});
   requestAnimationFrame(fitBoothBox);
