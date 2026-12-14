@@ -85,7 +85,9 @@ video{object-fit:cover;transform:scaleX(-1)}
 #countdown{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(68px,14vw,112px);font-weight:bold;color:#ffd93d;text-shadow:0 4px 20px rgba(0,0,0,.85);z-index:4;display:none}
 #flashOverlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;transition:opacity .38s ease-out}
 #flashOverlay.flash{opacity:.92;transition:none}
-.bottom-panel{width:100%;display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:4px}
+.bottom-panel{width:100%;display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:4px;max-height:56vh;max-height:56dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.bottom-panel::-webkit-scrollbar{width:4px}
+.bottom-panel::-webkit-scrollbar-thumb{background:rgba(255,217,61,.35);border-radius:999px}
 #statusText{margin:4px 0;font-size:clamp(13px,2vw,15px);color:#ffeaa7;text-align:center;padding:0 10px}
 .controls{margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:0 10px}
 button{padding:11px 20px;font-size:clamp(14px,2vw,16px);font-weight:bold;border:none;border-radius:50px;cursor:pointer;background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;box-shadow:0 4px 14px rgba(243,156,18,.38);transition:transform .12s,opacity .15s}
@@ -93,7 +95,8 @@ button:active{transform:scale(.97)}
 button:disabled{background:#666;color:#ccc;box-shadow:none}
 button.primary-pink{background:linear-gradient(135deg,#ff7aa8,#f06292);color:#fff;box-shadow:0 4px 14px rgba(240,98,146,.38)}
 button.secondary{background:linear-gradient(135deg,#5d9cec,#3b7dd8);color:#fff;box-shadow:0 4px 12px rgba(93,156,236,.35)}
-#qrModal,#deleteFrameModal,#remoteModal,#phoneCamModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#qrModal,#deleteFrameModal,#remoteModal,#phoneCamModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.qr-box,.remote-box,.delete-box{max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #phoneCamScreen{display:none;justify-content:space-between;gap:10px;padding:8px 14px 12px;text-align:center}
 .phone-preview-wrap{position:relative;flex:1;width:100%;max-width:340px;min-height:0;aspect-ratio:3/4;max-height:54dvh;margin:0 auto;background:#000;border-radius:16px;overflow:hidden;border:2px solid rgba(255,217,61,.65);box-shadow:0 10px 28px rgba(0,0,0,.55)}
 #phoneLocalVideo{width:100%;height:100%;object-fit:cover;display:block}
@@ -123,11 +126,19 @@ button.secondary{background:linear-gradient(135deg,#5d9cec,#3b7dd8);color:#fff;b
 }
 /* 橫向螢幕（手機橫放 / iPad 橫放 / 桌機寬窗）：左右並排，保留最大相框高度 */
 @media(orientation:landscape) and (min-width:640px){
-  .booth-main{flex-direction:row;align-items:center;justify-content:center;gap:16px;padding:4px 12px}
+  .booth-main{flex-direction:row;align-items:stretch;justify-content:center;gap:14px;padding:4px 12px}
   .booth-wrapper{height:100%;flex:1.2}
-  .bottom-panel{width:240px;flex-shrink:0;justify-content:center;gap:10px;padding:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,217,61,.22);border-radius:18px}
+  .bottom-panel{width:268px;max-height:100%;height:auto;align-self:center;flex-shrink:0;justify-content:flex-start;gap:8px;padding:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,217,61,.22);border-radius:18px;overflow-y:auto}
   .controls{flex-direction:column;width:100%;padding:0}
   .controls button{width:100%}
+}
+@media(orientation:landscape) and (min-width:900px){
+  .bottom-panel{width:296px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .podium-header{display:none}
+  .pager-bar button{padding:5px 10px;font-size:12px}
+  .select-footer{padding-top:4px;gap:4px}
 }
 /* 拍照與成果預覽模式：隱藏上方標題與底座，讓即時鏡頭與照片成果預覽都最大化 */
 body.booth-active{padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
@@ -137,15 +148,21 @@ body.booth-active .podium-base{display:none}
 body.booth-active #boothScreen{max-width:100%}
 body.booth-active .booth-wrapper{padding:2px 4px}
 body.booth-active .booth-container{border-width:2px;border-radius:6px}
-body.booth-active .bottom-panel{padding-top:2px}
+body.booth-active .bottom-panel{padding-top:4px}
 body.booth-active #statusText{margin:2px 0;font-size:12px}
-body.booth-active .controls{margin-top:4px;gap:8px}
-body.booth-active .controls button{padding:9px 14px;font-size:13px}
+body.booth-active .controls{margin-top:4px;gap:7px}
+body.booth-active .controls button{padding:8px 12px;font-size:12.5px}
 @media(orientation:landscape) and (min-width:640px){
-  body.booth-active .bottom-panel{width:256px;padding:10px 12px}
+  body.booth-active .bottom-panel{width:276px;max-height:100%;padding:10px 12px}
+}
+@media(orientation:landscape) and (min-width:900px){
+  body.booth-active .bottom-panel{width:300px}
 }
 /* 美肌預設與微調面板 & 變身秀面板 & 虛擬背景面板 */
-#beautyPanel,#arPanel,#bgPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.9);border:1px solid rgba(255,217,61,.35);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#beautyPanel,#arPanel,#bgPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.92);border:1px solid rgba(255,217,61,.35);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45);flex-shrink:0}
+@media(orientation:portrait){
+  #beautyPanel,#arPanel,#bgPanel{max-height:36vh;max-height:36dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+}
 #beautyPanel.open,#arPanel.open,#bgPanel.open{display:block}
 .bg-modes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;max-height:150px;overflow-y:auto;padding-right:2px}
 .bg-modes-grid::-webkit-scrollbar{width:4px}
@@ -343,6 +360,7 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
     <span style="font-size:44px;line-height:1">📸</span>
     <span>按下拍照</span>
   </button>
+  <button id="remoteRetakeBtn" type="button" class="secondary" onclick="sendRemoteRetake()" style="display:none;padding:12px 24px;font-size:15px">🔄 準備下一張（重拍）</button>
   <div id="remoteFeedback" style="font-size:14px;color:#ffeaa7;min-height:22px">請稍候連線建立...</div>
   <div id="remotePhotoPreview" style="display:none;flex-direction:column;align-items:center;gap:8px;max-width:230px;width:100%;margin-top:4px">
     <img id="remotePhotoImg" src="" style="width:100%;border-radius:10px;border:2px solid rgba(255,217,61,.65);box-shadow:0 6px 18px rgba(0,0,0,.45)">
@@ -2273,6 +2291,7 @@ function toggleBeautyPanel(forceState){
     const bgp=document.getElementById('bgPanel');if(bgp)bgp.classList.remove('open');
   }
   panel.classList.toggle('open',next);
+  if(next){const bpWrap=document.querySelector('.bottom-panel');if(bpWrap)bpWrap.scrollTop=0;}
   requestAnimationFrame(fitBoothBox);
 }
 
@@ -2522,6 +2541,7 @@ function toggleArPanel(forceState){
     if(arMode==="off")setArMode("party");
   }
   panel.classList.toggle('open',next);
+  if(next){const bpWrap=document.querySelector('.bottom-panel');if(bpWrap)bpWrap.scrollTop=0;}
   requestAnimationFrame(fitBoothBox);
 }
 
@@ -3090,6 +3110,7 @@ function toggleBgPanel(forceState){
     if(!segInitStarted)initSelfieSegmentation();
   }
   panel.classList.toggle('open',next);
+  if(next){const bpWrap=document.querySelector('.bottom-panel');if(bpWrap)bpWrap.scrollTop=0;}
   requestAnimationFrame(fitBoothBox);
 }
 
@@ -3453,7 +3474,13 @@ function connectHostMqtt(){
       if(data.action==='ping'){
         document.getElementById('remoteHostStatus').innerText='🟢 手機已連線！可隨時遙控拍照';
         document.getElementById('remoteBtn').innerText='📱 遙控：已連線';
-        publishHostAck({status:'ready'});
+        publishHostAck({status:resultImage.style.display==='block'?'busy':'ready'});
+      }else if(data.action==='retake'){
+        closeQrModal();
+        closeRemoteModal();
+        if(document.getElementById('boothScreen').style.display!=='none'){
+          resetBooth();
+        }
       }else if(data.action==='snap'){
         const boothVisible=document.getElementById('boothScreen').style.display!=='none';
         const snapBtn=document.getElementById('snapBtn');
@@ -3514,6 +3541,14 @@ function sendRemoteSnap(){
   },4000);
 }
 
+function sendRemoteRetake(){
+  if(!remoteMqttClient||!remoteMqttClient.connected||!remoteRoomId)return;
+  const rBtn=document.getElementById('remoteRetakeBtn');
+  if(rBtn)rBtn.disabled=true;
+  document.getElementById('remoteFeedback').innerText='🔄 正在通知主機準備下一張...';
+  remoteMqttClient.publish(getRemoteTopic(remoteRoomId,'cmd'),JSON.stringify({action:'retake'}));
+}
+
 function initRemoteShutterMode(roomId){
   remoteRoomId=roomId;
   document.getElementById('selectScreen').style.display='none';
@@ -3539,12 +3574,18 @@ function initRemoteShutterMode(roomId){
         if(data.status==='ready'){
           badge.innerText='🟢 已連線至聖誕時光機';
           snapBtn.disabled=false;
+          const rBtn=document.getElementById('remoteRetakeBtn');
+          if(rBtn){rBtn.style.display='none';rBtn.disabled=false;}
           fb.innerText='✨ 準備就緒，點擊按鈕即可拍照！';
         }else if(data.status==='countdown'){
           snapBtn.disabled=true;
+          const rBtn=document.getElementById('remoteRetakeBtn');
+          if(rBtn)rBtn.style.display='none';
           fb.innerText=`⏱️ 主機倒數拍照中（${data.sec} 秒）...`;
         }else if(data.status==='done'){
-          snapBtn.disabled=false;
+          snapBtn.disabled=true;
+          const rBtn=document.getElementById('remoteRetakeBtn');
+          if(rBtn){rBtn.style.display='inline-block';rBtn.disabled=false;}
           fb.innerText='✅ 拍照完成！正在傳送成片預覽...';
         }else if(data.status==='photo_url'&&data.url){
           const box=document.getElementById('remotePhotoPreview');
@@ -3555,10 +3596,14 @@ function initRemoteShutterMode(roomId){
             link.href=data.url;
             box.style.display='flex';
           }
-          fb.innerText='🎉 照片已送達！可長按圖片或點下方儲存';
+          const rBtn=document.getElementById('remoteRetakeBtn');
+          if(rBtn){rBtn.style.display='inline-block';rBtn.disabled=false;}
+          fb.innerText='🎉 照片已送達！可儲存或點「準備下一張」';
         }else if(data.status==='busy'){
-          snapBtn.disabled=false;
-          fb.innerText='⏳ 主機目前忙碌中或尚未回到拍照畫面';
+          snapBtn.disabled=true;
+          const rBtn=document.getElementById('remoteRetakeBtn');
+          if(rBtn){rBtn.style.display='inline-block';rBtn.disabled=false;}
+          fb.innerText='⏳ 主機正顯示照片或忙碌中，可點「準備下一張」';
         }
       }catch(_){}
     });
@@ -3976,6 +4021,30 @@ function initPhoneCamSenderMode(roomId){
   startSignaling();
   startPhoneCamStream();
 }
+
+document.addEventListener('keydown',(e)=>{
+  const tag=e.target&&e.target.tagName;
+  if(e.key==='Escape'){
+    closeQrModal();closeDeleteModal();closeRemoteModal();closePhoneCamModal();
+    return;
+  }
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  const anyModalOpen=['qrModal','deleteFrameModal','remoteModal','phoneCamModal'].some(id=>{
+    const el=document.getElementById(id);
+    return el&&el.style.display==='flex';
+  });
+  if(anyModalOpen)return;
+  const isSpace=(e.key===' '||e.code==='Space');
+  const isEnter=(e.key==='Enter'&&tag!=='BUTTON'&&tag!=='A');
+  if(!isSpace&&!isEnter)return;
+  const booth=document.getElementById('boothScreen');
+  const snapBtn=document.getElementById('snapBtn');
+  const startOverlay=document.getElementById('startCamOverlay');
+  if(booth&&booth.style.display!=='none'&&snapBtn&&snapBtn.style.display!=='none'&&!snapBtn.disabled&&(!startOverlay||startOverlay.style.display==='none')){
+    e.preventDefault();
+    startCountdown();
+  }
+});
 
 (function checkRemoteParam(){
   const params=new URLSearchParams(window.location.search);
