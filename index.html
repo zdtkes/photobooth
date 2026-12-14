@@ -91,7 +91,14 @@ button:active{transform:scale(.97)}
 button:disabled{background:#666;color:#ccc;box-shadow:none}
 button.primary-pink{background:linear-gradient(135deg,#ff7aa8,#f06292);color:#fff;box-shadow:0 4px 14px rgba(240,98,146,.38)}
 button.secondary{background:linear-gradient(135deg,#5d9cec,#3b7dd8);color:#fff;box-shadow:0 4px 12px rgba(93,156,236,.35)}
-#qrModal,#deleteFrameModal,#remoteModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#qrModal,#deleteFrameModal,#remoteModal,#phoneCamModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#phoneCamScreen{display:none;justify-content:space-between;gap:10px;padding:8px 14px 12px;text-align:center}
+.phone-preview-wrap{position:relative;flex:1;width:100%;max-width:340px;min-height:0;aspect-ratio:3/4;max-height:54dvh;margin:0 auto;background:#000;border-radius:16px;overflow:hidden;border:2px solid rgba(255,217,61,.65);box-shadow:0 10px 28px rgba(0,0,0,.55)}
+#phoneLocalVideo{width:100%;height:100%;object-fit:cover;display:block}
+#phoneLocalVideo.mirrored{transform:scaleX(-1)}
+.phone-guide-box{position:absolute;inset:10px;border:1.5px dashed rgba(255,217,61,.6);border-radius:10px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.phone-guide-box span{background:rgba(22,16,44,.75);color:#ffeaa7;font-size:11px;padding:2px 9px;border-radius:999px}
+.phone-res-tag{position:absolute;top:10px;right:10px;background:rgba(22,16,44,.8);color:#7dd3fc;border:1px solid rgba(125,211,252,.5);font-size:11px;font-weight:bold;padding:3px 9px;border-radius:999px;font-family:monospace}
 .qr-box{background:#fff;color:#333;padding:24px;border-radius:20px;text-align:center;width:100%;max-width:340px}
 .remote-box{background:#fff;color:#333;padding:22px;border-radius:20px;text-align:center;width:100%;max-width:350px}
 #remoteQrCode{margin:12px auto;display:flex;justify-content:center;min-height:200px;align-items:center}
@@ -218,8 +225,9 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
           <div class="split-badge right">美肌效果</div>
         </div>
         <div id="startCamOverlay">
-          <div style="font-size:15px;color:#eee">請允許相機權限以開始拍照</div>
-          <button class="primary-pink" onclick="initCamera()">📷 點擊啟動相機</button>
+          <div style="font-size:15px;color:#eee">請選擇鏡頭來源以開始拍照</div>
+          <button class="primary-pink" onclick="initCamera()">💻 啟動電腦內建鏡頭</button>
+          <button class="secondary" onclick="openPhoneCamModal()">📹 掃 QR Code 用手機當鏡頭</button>
         </div>
         <div id="countdown">3</div>
       </div>
@@ -298,6 +306,9 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
         <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
         <button id="arBtn" onclick="toggleArPanel()">🎭 變身秀：關</button>
         <button id="bgBtn" onclick="toggleBgPanel()">🏞️ 虛擬背景：關</button>
+        <button id="phoneCamBtn" class="secondary" onclick="openPhoneCamModal()">📹 手機當鏡頭</button>
+        <button id="mirrorToggleBtn" class="secondary" onclick="toggleVideoMirror()" style="display:none">🪞 鏡像：關</button>
+        <button id="switchLocalCamBtn" class="secondary" onclick="switchToLocalCamera()" style="display:none">💻 切回電腦鏡頭</button>
         <button id="remoteBtn" class="secondary" onclick="openRemoteModal()">📱 手機遙控快門</button>
         <button id="snapBtn" class="primary-pink" onclick="startCountdown()">📸 開始拍照</button>
         <button id="retakeBtn" class="secondary" onclick="resetBooth()" style="display:none">🔄 重拍一張</button>
@@ -342,6 +353,44 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
     <div id="remoteQrCode"></div>
     <div id="remoteHostStatus" style="font-size:13px;font-weight:bold;color:#3b7dd8;margin-bottom:10px">⏳ 正在建立遙控頻道...</div>
     <button type="button" onclick="closeRemoteModal()" style="width:100%">關閉視窗（背景保持連線）</button>
+  </div>
+</div>
+<div id="phoneCamScreen" class="screen">
+  <div id="phoneCamConnBadge" class="remote-badge">⏳ 正在準備手機鏡頭...</div>
+  <div class="phone-preview-wrap">
+    <video id="phoneLocalVideo" autoplay playsinline muted></video>
+    <div class="phone-guide-box"><span>3:4 拍貼取景框</span></div>
+    <div id="phoneResBadge" class="phone-res-tag">待機中</div>
+  </div>
+  <div class="remote-delay-row">
+    <button type="button" class="remote-pill active" data-facing="environment" onclick="setPhoneFacing('environment')">📷 後置主鏡頭</button>
+    <button type="button" class="remote-pill" data-facing="user" onclick="setPhoneFacing('user')">🤳 前置鏡頭</button>
+    <button type="button" id="phoneTorchBtn" class="remote-pill" onclick="togglePhoneTorch()" style="display:none">🔦 補光燈：關</button>
+  </div>
+  <div class="remote-delay-row">
+    <button type="button" class="remote-pill active" data-res="1080p" onclick="setPhoneResolution('1080p')">1080p 高畫質</button>
+    <button type="button" class="remote-pill" data-res="4k" onclick="setPhoneResolution('4k')">4K 超清</button>
+    <button type="button" class="remote-pill" data-res="720p" onclick="setPhoneResolution('720p')">720p 流暢</button>
+  </div>
+  <div style="display:flex;gap:10px;width:100%;max-width:380px;justify-content:center">
+    <button id="phoneStartStreamBtn" type="button" class="primary-pink" onclick="startPhoneCamStream()" style="flex:1;padding:11px 14px;font-size:14px">🎥 啟動並連線</button>
+    <button id="phoneRemoteSnapBtn" type="button" onclick="sendPhoneCamSnap()" disabled style="flex:1;padding:11px 14px;font-size:14px">📸 遙控電腦拍照</button>
+  </div>
+  <div id="phoneCamFeedback" style="font-size:12px;color:#ffeaa7;min-height:18px">💡 建議直立握持手機並使用後置主鏡頭，畫質最清晰</div>
+</div>
+<div id="phoneCamModal" onclick="if(event.target===this)closePhoneCamModal()">
+  <div class="remote-box" style="max-width:370px">
+    <h2 style="margin:0 0 6px;font-size:20px;color:#1b1638">📹 手機無線高畫質鏡頭</h2>
+    <p style="font-size:13px;color:#555;margin:0">用手機相機掃描 QR Code，即可將手機鏡頭畫面即時串流至電腦拍照</p>
+    <div id="phoneCamFileWarn" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:#fff3cd;color:#856404;font-size:12px">⚠️ 目前為本機檔案（file://）開啟，請改用 HTTPS 網址開啟，手機才能掃碼並啟用相機。</div>
+    <div id="phoneCamQrCode" style="margin:12px auto;display:flex;justify-content:center;min-height:200px;align-items:center"></div>
+    <div id="phoneCamHostStatus" style="font-size:13px;font-weight:bold;color:#3b7dd8;margin-bottom:6px">⏳ 正在建立視訊連線頻道...</div>
+    <div style="font-size:11px;color:#666;background:#f3f4f6;border-radius:8px;padding:6px 8px;margin-bottom:8px;line-height:1.4">💡 校園／活動網路若阻擋視訊連線，建議電腦與手機連上同一手機熱點或同一台無線 AP</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button type="button" class="secondary" onclick="copyPhoneCamUrl()" style="flex:1;padding:9px 10px;font-size:13px">📋 複製連線網址</button>
+      <button type="button" class="secondary" id="hostFlipLensBtn" onclick="requestPhoneLensFlip()" style="flex:1;padding:9px 10px;font-size:13px;display:none">🔄 切換前後鏡</button>
+    </div>
+    <button type="button" onclick="closePhoneCamModal()" style="width:100%;padding:10px 16px;font-size:14px">關閉視窗（背景保持連線）</button>
   </div>
 </div>
 <div id="qrModal">
@@ -1709,14 +1758,34 @@ function backToSelect(){
   requestAnimationFrame(fitSelectGrid);
 }
 
+let localCamStream=null,isUsingPhoneCam=false,isVideoMirrored=true;
+function syncMirrorToggleBtn(){
+  const btn=document.getElementById('mirrorToggleBtn');
+  if(btn)btn.innerText='🪞 鏡像：'+(isVideoMirrored?'開':'關');
+}
+function toggleVideoMirror(){
+  isVideoMirrored=!isVideoMirrored;
+  syncMirrorToggleBtn();
+}
 async function initCamera(){
+  if(isUsingPhoneCam&&video.srcObject){
+    camOverlay.style.display="none";
+    startPreviewLoop();
+    return;
+  }
   statusText.innerText="⏳ 正在請求相機權限...";
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取相機（請用手機/平板加密網頁開啟）";return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取電腦相機（可點上方改用手機掃碼當鏡頭）";return;}
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}},audio:false});
+    localCamStream=s;
+    isUsingPhoneCam=false;
+    isVideoMirrored=true;
+    syncMirrorToggleBtn();
+    document.getElementById('switchLocalCamBtn').style.display='none';
+    document.getElementById('mirrorToggleBtn').style.display='none';
     video.srcObject=s;await video.play();camOverlay.style.display="none";statusText.innerText="✨ 準備好就按下拍照！";
     startPreviewLoop();
-  }catch(err){statusText.innerText="❌ 找不到鏡頭或權限被拒（"+err.name+"）";}
+  }catch(err){statusText.innerText="❌ 找不到電腦鏡頭或權限被拒（可點「📹 手機當鏡頭」掃碼使用）";}
 }
 
 let selectedDelay=3,countdownTimer=null;
@@ -2003,7 +2072,8 @@ function applySkinRetouchToImageData(imgData,w,h,params,splitX=-1){
 }
 
 function drawMirroredVideoToCtx(targetCtx,w,h){
-  targetCtx.save();targetCtx.translate(w,0);targetCtx.scale(-1,1);
+  targetCtx.save();
+  if(isVideoMirrored){targetCtx.translate(w,0);targetCtx.scale(-1,1);}
   const vw=video.videoWidth||3,vh=video.videoHeight||4;
   const vr=vw/vh,tr=w/h;
   let sx=0,sy=0,sw=vw,sh=vh;
@@ -2394,11 +2464,14 @@ function saveDeletedBgIds(){
 }
 let bgMode="off";
 let bgEdgeFeather=2.5;
-let mpSelfieSeg=null,segInitStarted=false,segReady=false,segBusy=false,lastSegTime=0;
+let mpSelfieSeg=null,segInitStarted=false,segReady=false,segBusy=false,lastSegTime=0,isCapturingPhoto=false;
+let hiResSegResolve=null,hiResSegTargetW=900,hiResSegTargetH=1200;
 let segEngineLabel="待機中";
 
 const bgMaskCanvas=document.createElement('canvas');
 const bgMaskCtx=bgMaskCanvas.getContext('2d');
+const hiResSegMaskCanvas=document.createElement('canvas');
+const hiResSegMaskCtx=hiResSegMaskCanvas.getContext('2d');
 const bgFgCanvas=document.createElement('canvas');
 const bgFgCtx=bgFgCanvas.getContext('2d');
 const bgPersonCanvas=document.createElement('canvas');
@@ -2657,6 +2730,21 @@ function initSelfieSegmentation(){
     mpSelfieSeg.setOptions({modelSelection:1});
     mpSelfieSeg.onResults((results)=>{
       segBusy=false;
+      if(hiResSegResolve){
+        const resolveFn=hiResSegResolve;
+        hiResSegResolve=null;
+        if(results&&results.segmentationMask){
+          if(hiResSegMaskCanvas.width!==hiResSegTargetW||hiResSegMaskCanvas.height!==hiResSegTargetH){
+            hiResSegMaskCanvas.width=hiResSegTargetW;hiResSegMaskCanvas.height=hiResSegTargetH;
+          }
+          hiResSegMaskCtx.clearRect(0,0,hiResSegTargetW,hiResSegTargetH);
+          hiResSegMaskCtx.drawImage(results.segmentationMask,0,0,hiResSegTargetW,hiResSegTargetH);
+          resolveFn(hiResSegMaskCanvas);
+        }else{
+          resolveFn(bgMaskCanvas);
+        }
+        return;
+      }
       if(results&&results.segmentationMask){
         const mw=rawPreviewCanvas.width||360,mh=rawPreviewCanvas.height||480;
         if(bgMaskCanvas.width!==mw||bgMaskCanvas.height!==mh){
@@ -2751,7 +2839,7 @@ function startPreviewLoop(){
       }
 
       // 非同步人像去背（MediaPipe SelfieSegmentation）
-      if(bgMode!=="off"&&ts-lastSegTime>=48){
+      if(!isCapturingPhoto&&bgMode!=="off"&&ts-lastSegTime>=48){
         lastSegTime=ts;
         if(mpSelfieSeg&&!segBusy){
           segBusy=true;
@@ -2784,29 +2872,71 @@ function stopPreviewLoop(){
 
 syncBeautyUI();
 
-function takePhoto(){
+async function computeHiResSegMask(srcCanvas,w,h){
+  if(!mpSelfieSeg||!segReady)return bgMaskCanvas;
+  const waitStart=performance.now();
+  while(segBusy&&performance.now()-waitStart<450){
+    await new Promise(r=>setTimeout(r,20));
+  }
+  if(segBusy)return bgMaskCanvas;
+  return new Promise((resolve)=>{
+    let settled=false;
+    const done=(mask)=>{
+      if(settled)return;
+      settled=true;
+      resolve(mask||bgMaskCanvas);
+    };
+    const onHiResResult=(mask)=>{
+      clearTimeout(timer);
+      done(mask);
+    };
+    const timer=setTimeout(()=>{
+      if(hiResSegResolve===onHiResResult)hiResSegResolve=null;
+      segBusy=false;
+      done(bgMaskCanvas);
+    },1500);
+    hiResSegTargetW=w;
+    hiResSegTargetH=h;
+    hiResSegResolve=onHiResResult;
+    segBusy=true;
+    mpSelfieSeg.send({image:srcCanvas}).catch(()=>{
+      clearTimeout(timer);
+      if(hiResSegResolve)hiResSegResolve=null;
+      segBusy=false;
+      done(bgMaskCanvas);
+    });
+  });
+}
+
+async function takePhoto(){
   syncFrameDates();
   toggleArPanel(false);
   toggleBgPanel(false);
   document.getElementById('splitCompareOverlay').style.display='none';
   const w=900,h=1200;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
-  if(video.srcObject){
-    drawMirroredVideoToCtx(ctx,w,h);
-    applyBeautyToCanvas(ctx,w,h);
-    if(bgMode!=="off"&&segReady){
-      if(bgPersonCanvas.width!==w||bgPersonCanvas.height!==h){
-        bgPersonCanvas.width=w;bgPersonCanvas.height=h;
+  isCapturingPhoto=true;
+  try{
+    if(video.srcObject){
+      drawMirroredVideoToCtx(ctx,w,h);
+      applyBeautyToCanvas(ctx,w,h);
+      if(bgMode!=="off"&&segReady){
+        if(bgPersonCanvas.width!==w||bgPersonCanvas.height!==h){
+          bgPersonCanvas.width=w;bgPersonCanvas.height=h;
+        }
+        bgPersonCtx.drawImage(canvas,0,0,w,h);
+        const hiResMask=await computeHiResSegMask(bgPersonCanvas,w,h);
+        compositeVirtualBackground(ctx,w,h,bgPersonCanvas,hiResMask,bgPersonCanvas);
       }
-      bgPersonCtx.drawImage(canvas,0,0,w,h);
-      compositeVirtualBackground(ctx,w,h,bgPersonCanvas,bgMaskCanvas,bgPersonCanvas);
+      drawARShowOnCanvas(ctx,w,h,-1);
+    }else{
+      ctx.fillStyle="#2c3e50";ctx.fillRect(0,0,w,h);ctx.fillStyle="#ecf0f1";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("測試模擬畫面（未偵測到鏡頭）",w/2,h/2);
     }
-    drawARShowOnCanvas(ctx,w,h,-1);
-  }else{
-    ctx.fillStyle="#2c3e50";ctx.fillRect(0,0,w,h);ctx.fillStyle="#ecf0f1";ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("測試模擬畫面（未偵測到鏡頭）",w/2,h/2);
+  }finally{
+    isCapturingPhoto=false;
   }
   ctx.drawImage(frameOverlay,0,0,w,h);
-  const d=canvas.toDataURL('image/jpeg',0.9);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  const d=canvas.toDataURL('image/jpeg',0.94);resultImage.src=d;resultImage.style.display='block';
+  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('phoneCamBtn').style.display='none';document.getElementById('mirrorToggleBtn').style.display='none';document.getElementById('switchLocalCamBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
   publishHostAck({status:'done'});
   requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
@@ -2861,12 +2991,14 @@ function closeQrModal(){document.getElementById('qrModal').style.display='none';
 function resetBooth(){
   if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
   countdownEl.style.display='none';
-  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('bgBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';
+  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('bgBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';document.getElementById('phoneCamBtn').style.display='inline-block';
+  document.getElementById('mirrorToggleBtn').style.display=isUsingPhoneCam?'inline-block':'none';
+  document.getElementById('switchLocalCamBtn').style.display=isUsingPhoneCam?'inline-block':'none';
   document.getElementById('retakeBtn').style.display='none';document.getElementById('downloadBtn').style.display='none';document.getElementById('qrBtn').style.display='none';
   if(video.srcObject)startPreviewLoop();
   syncBeautyUI();
   syncBgUI();
-  statusText.innerText=video.srcObject?"✨ 準備好就按下拍照！":"請點擊畫面中央啟動相機";
+  statusText.innerText=video.srcObject?(isUsingPhoneCam?"🟢 已連接手機高畫質鏡頭！準備好就按下拍照！":"✨ 準備好就按下拍照！"):"請選擇鏡頭來源以開始拍照";
   publishHostAck({status:'ready'});
   requestAnimationFrame(fitBoothBox);
 }
@@ -3007,8 +3139,418 @@ function initRemoteShutterMode(roomId){
   startConn();
 }
 
+/* ===== QR Code 手機無線高畫質鏡頭（WebRTC + MQTT 信令） ===== */
+const WEBRTC_ICE_CONFIG={
+  iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'},
+    {urls:'stun:stun.cloudflare.com:3478'}
+  ]
+};
+let hostCamRoomId=null,hostCamMqtt=null,hostCamPc=null,hostPendingCandidates=[],latestPhoneCamUrl='';
+let phoneCamRoomId=null,phoneCamMqtt=null,phoneCamPc=null,phonePendingCandidates=[];
+let phoneLocalStream=null,phoneFacingMode='environment',phoneResMode='1080p',phoneTorchOn=false,phoneWakeLock=null;
+
+function getCamSigTopic(roomId,dir){return `xmas-booth/${roomId}/${dir}`;}
+
+function getPhoneCamShareUrl(){
+  if(!hostCamRoomId)hostCamRoomId='cam_'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
+  const base=window.location.href.split('?')[0].split('#')[0];
+  latestPhoneCamUrl=base+'?cam='+encodeURIComponent(hostCamRoomId);
+  return latestPhoneCamUrl;
+}
+
+function copyPhoneCamUrl(){
+  const url=latestPhoneCamUrl||getPhoneCamShareUrl();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(()=>{
+      document.getElementById('phoneCamHostStatus').innerText='📋 已複製連線網址，可傳送至手機開啟！';
+    }).catch(()=>{prompt('請複製以下網址至手機瀏覽器開啟：',url);});
+  }else{
+    prompt('請複製以下網址至手機瀏覽器開啟：',url);
+  }
+}
+
+function requestPhoneLensFlip(){
+  if(hostCamMqtt&&hostCamMqtt.connected&&hostCamRoomId){
+    hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'flip-lens'}));
+  }
+}
+
+function switchToLocalCamera(){
+  if(hostCamPc){try{hostCamPc.close();}catch(_){}hostCamPc=null;}
+  isUsingPhoneCam=false;
+  isVideoMirrored=true;
+  syncMirrorToggleBtn();
+  document.getElementById('phoneCamBtn').innerText='📹 手機當鏡頭';
+  document.getElementById('mirrorToggleBtn').style.display='none';
+  document.getElementById('switchLocalCamBtn').style.display='none';
+  document.getElementById('hostFlipLensBtn').style.display='none';
+  video.srcObject=null;
+  initCamera();
+}
+
+function attachRemotePhoneStream(stream){
+  if(localCamStream){
+    try{localCamStream.getTracks().forEach(t=>t.stop());}catch(_){}
+    localCamStream=null;
+  }
+  isUsingPhoneCam=true;
+  video.srcObject=stream;
+  video.play().catch(()=>{});
+  camOverlay.style.display='none';
+  document.getElementById('mirrorToggleBtn').style.display='inline-block';
+  document.getElementById('switchLocalCamBtn').style.display='inline-block';
+  document.getElementById('hostFlipLensBtn').style.display='inline-block';
+  const updateResLabel=()=>{
+    const vw=video.videoWidth,vh=video.videoHeight;
+    const resTxt=(vw&&vh)?`${vw}×${vh}`:'已連線';
+    document.getElementById('phoneCamBtn').innerText=`📹 手機鏡頭 (${resTxt})`;
+    document.getElementById('phoneCamHostStatus').innerText=`🟢 手機鏡頭已連線（${resTxt}）`;
+    if(resultImage.style.display!=='block'){
+      statusText.innerText=`🟢 已連接手機高畫質鏡頭（${resTxt}）！準備好就按下拍照！`;
+    }
+  };
+  video.onloadedmetadata=updateResLabel;
+  video.onresize=updateResLabel;
+  updateResLabel();
+  if(document.getElementById('boothScreen').style.display!=='none'){
+    startPreviewLoop();
+    closePhoneCamModal();
+  }else{
+    document.getElementById('selectedLabel').innerText='✅ 手機高畫質鏡頭已連線！選好相框即可開始拍照';
+    closePhoneCamModal();
+  }
+}
+
+function connectHostCamSignaling(){
+  if(typeof mqtt==='undefined'){
+    document.getElementById('phoneCamHostStatus').innerText='❌ 連線元件載入失敗，請確認網路連線';
+    return;
+  }
+  if(!hostCamMqtt){
+    document.getElementById('phoneCamHostStatus').innerText='⏳ 正在建立視訊信令頻道...';
+    hostCamMqtt=mqtt.connect(MQTT_BROKER_URL,{clientId:'xmas_camhost_'+Math.random().toString(36).slice(2,8),clean:true,reconnectPeriod:3000});
+    hostCamMqtt.on('connect',()=>{
+      hostCamMqtt.subscribe(getCamSigTopic(hostCamRoomId,'sig-to-host'));
+      hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'request-offer'}));
+      if(!isUsingPhoneCam){
+        document.getElementById('phoneCamHostStatus').innerText='🟢 頻道已就緒！請用手機相機掃描 QR Code';
+      }
+    });
+    hostCamMqtt.on('message',async(_topic,msgBuf)=>{
+      try{
+        const data=JSON.parse(msgBuf.toString());
+        if(data.type==='offer'){
+          if(hostCamPc){try{hostCamPc.close();}catch(_){}hostCamPc=null;}
+          hostPendingCandidates=[];
+          if(data.facing){
+            isVideoMirrored=(data.facing==='user');
+            syncMirrorToggleBtn();
+          }
+          document.getElementById('phoneCamHostStatus').innerText='🔄 正在建立 P2P 高畫質視訊通道...';
+          const pc=new RTCPeerConnection(WEBRTC_ICE_CONFIG);
+          hostCamPc=pc;
+          pc.onicecandidate=(ev)=>{
+            if(ev.candidate&&hostCamMqtt&&hostCamMqtt.connected){
+              hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'candidate',candidate:ev.candidate}));
+            }
+          };
+          pc.ontrack=(ev)=>{
+            const stream=(ev.streams&&ev.streams[0])?ev.streams[0]:new MediaStream([ev.track]);
+            attachRemotePhoneStream(stream);
+          };
+          pc.onconnectionstatechange=()=>{
+            if(pc.connectionState==='disconnected'||pc.connectionState==='failed'){
+              document.getElementById('phoneCamHostStatus').innerText='⚠️ 手機視訊連線中斷，可重新掃碼或重整手機端';
+              if(isUsingPhoneCam&&resultImage.style.display!=='block'){
+                statusText.innerText='⚠️ 手機鏡頭已斷線，可點「📹 手機當鏡頭」重新連線或切回電腦鏡頭';
+              }
+            }
+          };
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          for(const c of hostPendingCandidates){
+            try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(_){}
+          }
+          hostPendingCandidates=[];
+          const answer=await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'answer',sdp:pc.localDescription}));
+        }else if(data.type==='candidate'&&data.candidate){
+          if(hostCamPc&&hostCamPc.remoteDescription){
+            try{await hostCamPc.addIceCandidate(new RTCIceCandidate(data.candidate));}catch(_){}
+          }else{
+            hostPendingCandidates.push(data.candidate);
+          }
+        }else if(data.type==='meta'){
+          if(data.facing){
+            isVideoMirrored=(data.facing==='user');
+            syncMirrorToggleBtn();
+          }
+        }else if(data.type==='trigger-snap'){
+          const boothVisible=document.getElementById('boothScreen').style.display!=='none';
+          const snapBtn=document.getElementById('snapBtn');
+          if(boothVisible&&snapBtn.style.display!=='none'&&!snapBtn.disabled){
+            startCountdown();
+            hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'snap-ack',status:'countdown',sec:selectedDelay}));
+          }else{
+            hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'snap-ack',status:'busy'}));
+          }
+        }
+      }catch(err){console.error('Host WebRTC signaling error:',err);}
+    });
+    hostCamMqtt.on('error',()=>{
+      document.getElementById('phoneCamHostStatus').innerText='❌ 信令伺服器連線異常，正在重試...';
+    });
+  }else if(hostCamMqtt.connected){
+    hostCamMqtt.publish(getCamSigTopic(hostCamRoomId,'sig-to-phone'),JSON.stringify({type:'request-offer'}));
+  }
+}
+
+function openPhoneCamModal(){
+  const url=getPhoneCamShareUrl();
+  document.getElementById('phoneCamFileWarn').style.display=(window.location.protocol==='file:')?'block':'none';
+  const qrBox=document.getElementById('phoneCamQrCode');
+  qrBox.innerHTML='';
+  const qImg=document.createElement('img');
+  qImg.src='https://api.qrserver.com/v1/create-qr-code/?size=210x210&data='+encodeURIComponent(url);
+  qImg.style.width='210px';qImg.style.height='210px';
+  qrBox.appendChild(qImg);
+  document.getElementById('phoneCamModal').style.display='flex';
+  connectHostCamSignaling();
+}
+
+function closePhoneCamModal(){
+  document.getElementById('phoneCamModal').style.display='none';
+}
+
+/* --- 手機鏡頭發射端（?cam=<roomId>） --- */
+function getPhoneConstraints(){
+  const dims=phoneResMode==='4k'?{w:3840,h:2160}:(phoneResMode==='720p'?{w:1280,h:720}:{w:1920,h:1080});
+  return {
+    audio:false,
+    video:{
+      facingMode:{ideal:phoneFacingMode},
+      width:{ideal:dims.w},
+      height:{ideal:dims.h},
+      frameRate:{ideal:30}
+    }
+  };
+}
+
+async function acquirePhoneMediaStream(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    throw new Error('瀏覽器不支援相機存取，請使用 HTTPS 網址開啟');
+  }
+  try{
+    return await navigator.mediaDevices.getUserMedia(getPhoneConstraints());
+  }catch(_){
+    return await navigator.mediaDevices.getUserMedia({video:{facingMode:phoneFacingMode},audio:false});
+  }
+}
+
+async function boostPhoneVideoBitrate(pc){
+  const targetBps=phoneResMode==='4k'?12000000:(phoneResMode==='720p'?3000000:6500000);
+  for(const sender of pc.getSenders()){
+    if(sender.track&&sender.track.kind==='video'){
+      try{
+        const params=sender.getParameters();
+        if(!params.encodings||!params.encodings.length)params.encodings=[{}];
+        params.encodings[0].maxBitrate=targetBps;
+        params.encodings[0].degradationPreference='maintain-resolution';
+        await sender.setParameters(params);
+      }catch(_){}
+    }
+  }
+}
+
+function updatePhoneTorchCapability(track){
+  const torchBtn=document.getElementById('phoneTorchBtn');
+  phoneTorchOn=false;
+  torchBtn.classList.remove('active');
+  torchBtn.innerText='🔦 補光燈：關';
+  try{
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    torchBtn.style.display=caps.torch?'inline-block':'none';
+  }catch(_){
+    torchBtn.style.display='none';
+  }
+}
+
+async function togglePhoneTorch(){
+  if(!phoneLocalStream)return;
+  const track=phoneLocalStream.getVideoTracks()[0];
+  if(!track)return;
+  try{
+    phoneTorchOn=!phoneTorchOn;
+    await track.applyConstraints({advanced:[{torch:phoneTorchOn}]});
+    const btn=document.getElementById('phoneTorchBtn');
+    btn.classList.toggle('active',phoneTorchOn);
+    btn.innerText='🔦 補光燈：'+(phoneTorchOn?'開':'關');
+  }catch(_){
+    phoneTorchOn=false;
+    document.getElementById('phoneCamFeedback').innerText='⚠️ 此鏡頭不支援持續補光燈';
+  }
+}
+
+async function createAndSendPhoneOffer(){
+  if(!phoneLocalStream||!phoneCamMqtt||!phoneCamMqtt.connected||!phoneCamRoomId)return;
+  if(phoneCamPc){try{phoneCamPc.close();}catch(_){}phoneCamPc=null;}
+  phonePendingCandidates=[];
+  const badge=document.getElementById('phoneCamConnBadge');
+  badge.innerText='🔄 正在建立 P2P 視訊串流...';
+  const pc=new RTCPeerConnection(WEBRTC_ICE_CONFIG);
+  phoneCamPc=pc;
+  phoneLocalStream.getTracks().forEach(track=>pc.addTrack(track,phoneLocalStream));
+  await boostPhoneVideoBitrate(pc);
+  pc.onicecandidate=(ev)=>{
+    if(ev.candidate&&phoneCamMqtt&&phoneCamMqtt.connected){
+      phoneCamMqtt.publish(getCamSigTopic(phoneCamRoomId,'sig-to-host'),JSON.stringify({type:'candidate',candidate:ev.candidate}));
+    }
+  };
+  pc.onconnectionstatechange=()=>{
+    const st=pc.connectionState;
+    if(st==='connected'){
+      badge.innerText='🟢 已連線至電腦！即時串流中';
+      document.getElementById('phoneRemoteSnapBtn').disabled=false;
+      document.getElementById('phoneStartStreamBtn').innerText='🔄 重新連線';
+    }else if(st==='connecting'){
+      badge.innerText='🟡 正在打通 P2P 視訊通道...';
+    }else if(st==='disconnected'||st==='failed'){
+      badge.innerText='⚠️ 連線中斷，請點「重新連線」';
+    }
+  };
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  const localVid=document.getElementById('phoneLocalVideo');
+  phoneCamMqtt.publish(getCamSigTopic(phoneCamRoomId,'sig-to-host'),JSON.stringify({
+    type:'offer',
+    sdp:pc.localDescription,
+    facing:phoneFacingMode,
+    width:localVid.videoWidth||0,
+    height:localVid.videoHeight||0
+  }));
+}
+
+async function startPhoneCamStream(){
+  const badge=document.getElementById('phoneCamConnBadge');
+  const fb=document.getElementById('phoneCamFeedback');
+  const localVid=document.getElementById('phoneLocalVideo');
+  try{
+    badge.innerText='⏳ 正在開啟手機相機...';
+    const newStream=await acquirePhoneMediaStream();
+    if(phoneLocalStream){
+      try{phoneLocalStream.getTracks().forEach(t=>t.stop());}catch(_){}
+    }
+    phoneLocalStream=newStream;
+    localVid.srcObject=newStream;
+    localVid.classList.toggle('mirrored',phoneFacingMode==='user');
+    await localVid.play();
+    const vTrack=newStream.getVideoTracks()[0];
+    if(vTrack)updatePhoneTorchCapability(vTrack);
+    const updateTag=()=>{
+      if(localVid.videoWidth&&localVid.videoHeight){
+        document.getElementById('phoneResBadge').innerText=`${localVid.videoWidth}×${localVid.videoHeight}`;
+      }
+    };
+    localVid.onloadedmetadata=updateTag;
+    updateTag();
+    if('wakeLock' in navigator&&!phoneWakeLock){
+      navigator.wakeLock.request('screen').then(wl=>{phoneWakeLock=wl;wl.addEventListener('release',()=>{phoneWakeLock=null;});}).catch(()=>{});
+    }
+    if(phoneCamPc&&phoneCamPc.connectionState==='connected'&&vTrack){
+      const sender=phoneCamPc.getSenders().find(s=>s.track&&s.track.kind==='video');
+      if(sender){
+        await sender.replaceTrack(vTrack);
+        await boostPhoneVideoBitrate(phoneCamPc);
+        if(phoneCamMqtt&&phoneCamMqtt.connected){
+          phoneCamMqtt.publish(getCamSigTopic(phoneCamRoomId,'sig-to-host'),JSON.stringify({type:'meta',facing:phoneFacingMode}));
+        }
+        badge.innerText='🟢 已連線至電腦！畫質已切換';
+        return;
+      }
+    }
+    await createAndSendPhoneOffer();
+  }catch(err){
+    badge.innerText='❌ 無法啟動相機';
+    fb.innerText='請點擊「🎥 啟動並連線」並允許瀏覽器使用相機權限（'+(err.message||err.name)+'）';
+  }
+}
+
+async function setPhoneFacing(facing){
+  phoneFacingMode=facing;
+  document.querySelectorAll('#phoneCamScreen .remote-pill[data-facing]').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.facing===facing);
+  });
+  if(phoneLocalStream)await startPhoneCamStream();
+}
+
+async function setPhoneResolution(res){
+  phoneResMode=res;
+  document.querySelectorAll('#phoneCamScreen .remote-pill[data-res]').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.res===res);
+  });
+  if(phoneLocalStream)await startPhoneCamStream();
+}
+
+function sendPhoneCamSnap(){
+  if(!phoneCamMqtt||!phoneCamMqtt.connected||!phoneCamRoomId)return;
+  const btn=document.getElementById('phoneRemoteSnapBtn');
+  const fb=document.getElementById('phoneCamFeedback');
+  btn.disabled=true;
+  fb.innerText='📤 已送出拍照指令給電腦...';
+  phoneCamMqtt.publish(getCamSigTopic(phoneCamRoomId,'sig-to-host'),JSON.stringify({type:'trigger-snap'}));
+  setTimeout(()=>{btn.disabled=false;},3500);
+}
+
+function initPhoneCamSenderMode(roomId){
+  phoneCamRoomId=roomId;
+  document.getElementById('selectScreen').style.display='none';
+  document.getElementById('boothScreen').style.display='none';
+  document.getElementById('remoteScreen').style.display='none';
+  document.getElementById('phoneCamScreen').style.display='flex';
+  document.querySelector('.sub-badge').innerText='📹 手機無線高畫質鏡頭模式 📹';
+  const startSignaling=()=>{
+    if(typeof mqtt==='undefined'){setTimeout(startSignaling,150);return;}
+    phoneCamMqtt=mqtt.connect(MQTT_BROKER_URL,{clientId:'xmas_camphone_'+Math.random().toString(36).slice(2,8),clean:true,reconnectPeriod:3000});
+    phoneCamMqtt.on('connect',()=>{
+      phoneCamMqtt.subscribe(getCamSigTopic(phoneCamRoomId,'sig-to-phone'));
+      if(phoneLocalStream)createAndSendPhoneOffer();
+    });
+    phoneCamMqtt.on('message',async(_topic,msgBuf)=>{
+      try{
+        const data=JSON.parse(msgBuf.toString());
+        if(data.type==='answer'&&phoneCamPc){
+          await phoneCamPc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          for(const c of phonePendingCandidates){
+            try{await phoneCamPc.addIceCandidate(new RTCIceCandidate(c));}catch(_){}
+          }
+          phonePendingCandidates=[];
+        }else if(data.type==='candidate'&&data.candidate){
+          if(phoneCamPc&&phoneCamPc.remoteDescription){
+            try{await phoneCamPc.addIceCandidate(new RTCIceCandidate(data.candidate));}catch(_){}
+          }else{
+            phonePendingCandidates.push(data.candidate);
+          }
+        }else if(data.type==='request-offer'){
+          if(phoneLocalStream)await createAndSendPhoneOffer();
+        }else if(data.type==='flip-lens'){
+          await setPhoneFacing(phoneFacingMode==='environment'?'user':'environment');
+        }else if(data.type==='snap-ack'){
+          const fb=document.getElementById('phoneCamFeedback');
+          fb.innerText=data.status==='countdown'?`⏱️ 電腦正在倒數 ${data.sec} 秒拍照，請看鏡頭！`:'⏳ 電腦目前忙碌中或尚未進入拍照畫面';
+        }
+      }catch(err){console.error('Phone WebRTC signaling error:',err);}
+    });
+  };
+  startSignaling();
+  startPhoneCamStream();
+}
+
 (function checkRemoteParam(){
   const params=new URLSearchParams(window.location.search);
+  const c=params.get('cam');
+  if(c){initPhoneCamSenderMode(c);return;}
   const r=params.get('remote');
   if(r)initRemoteShutterMode(r);
 })();
