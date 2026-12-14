@@ -722,6 +722,7 @@ function drawSantaSleigh(ctx,cx,cy,scale=1,rot=0){
   ctx.restore();
 }
 
+let photoOrientation='portrait';
 function makeLandscapeFrame(i){
   const c=document.createElement('canvas');c.width=1200;c.height=900;
   const ctx=c.getContext('2d'),w=1200,h=900;
@@ -1760,7 +1761,6 @@ selectFrameItem(frameList[0]);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFrameDates();});
 setInterval(syncFrameDates,30000);
 
-let photoOrientation='portrait';
 function getOutputSize(){
   const isHiRes=video&&((video.videoWidth||0)>=2000||(video.videoHeight||0)>=1400);
   if(isHiRes)return photoOrientation==='landscape'?{w:1920,h:1440}:{w:1440,h:1920};
