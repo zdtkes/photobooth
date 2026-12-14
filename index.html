@@ -183,6 +183,10 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
   .timer-group{width:100%;justify-content:space-between;padding:5px 8px}
   .timer-btn{flex:1;padding:6px 4px;text-align:center}
 }
+.orient-toggle{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,217,61,.3);margin-bottom:4px;flex-shrink:0}
+.orient-btn{padding:5px 12px;font-size:12px;font-weight:bold;border-radius:999px;background:transparent;color:#ffeaa7;border:none;box-shadow:none}
+.orient-btn.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638}
+body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-ratio:4/3}
 </style>
 </head>
 <body>
@@ -194,6 +198,10 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
 <!-- 步驟一：先選樣框 -->
 <div id="selectScreen" class="screen">
   <div class="step-tag">STEP 1｜請挑選相框（每頁顯示 4 款）</div>
+  <div class="orient-toggle" id="orientToggle">
+    <button type="button" class="orient-btn active" data-orient="portrait" onclick="setPhotoOrientation('portrait')">📱 直式 (3:4)</button>
+    <button type="button" class="orient-btn" data-orient="landscape" onclick="setPhotoOrientation('landscape')">🖥️ 橫式 (4:3)</button>
+  </div>
   <input type="file" id="customFrameInput" accept="image/png,image/webp" multiple style="display:none" onchange="handleCustomFrames(event)">
   <div class="frame-grid" id="frameSelector"></div>
   <div class="pager-bar">
@@ -309,6 +317,7 @@ body.booth-active .controls button{padding:9px 14px;font-size:13px}
         <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
         <button id="arBtn" onclick="toggleArPanel()">🎭 變身秀：關</button>
         <button id="bgBtn" onclick="toggleBgPanel()">🏞️ 虛擬背景：關</button>
+        <button id="orientBoothBtn" class="secondary" onclick="togglePhotoOrientation()">📱 直式 (3:4)</button>
         <button id="phoneCamBtn" class="secondary" onclick="openPhoneCamModal()">📹 手機當鏡頭</button>
         <button id="mirrorToggleBtn" class="secondary" onclick="toggleVideoMirror()" style="display:none">🪞 鏡像：關</button>
         <button id="switchLocalCamBtn" class="secondary" onclick="switchToLocalCamera()" style="display:none">💻 切回電腦鏡頭</button>
@@ -713,7 +722,84 @@ function drawSantaSleigh(ctx,cx,cy,scale=1,rot=0){
   ctx.restore();
 }
 
+function makeLandscapeFrame(i){
+  const c=document.createElement('canvas');c.width=1200;c.height=900;
+  const ctx=c.getContext('2d'),w=1200,h=900;
+  const themes={
+    1:{bg:"#5D9CEC",accent:"#FFD93D",sub:"#1B477D",title:"🏆 閩南語闖關｜榮譽證書",tag:"過關成功！",scenic:false},
+    2:{bg:"#F08A9D",accent:"#FEF58E",sub:"#3B265E",title:"🏆 台語小高手｜榮譽證書",tag:"闖關過關！",scenic:false},
+    3:{bg:"#5CC5A7",accent:"#FEF58E",sub:"#165B4B",title:"🏆 閩南語達人｜榮譽證書",tag:"全數通關！",scenic:false},
+    4:{bg:"#8E7CC3",accent:"#FFD93D",sub:"#2E1E5B",title:"🏆 閩南語闖關｜榮獲滿分",tag:"榮獲滿分！",scenic:false},
+    5:{bg:"#3B82F6",accent:"#FACC15",sub:"#0F172A",title:"台語講甲嚇嚇叫！",tag:"★ 通關成功 ★",scenic:false},
+    6:{bg:"#1E1B4B",accent:"#FACC15",sub:"#F472B6",title:"閩語大魔王・KO！",tag:"STAGE CLEAR!",scenic:false},
+    7:{bg:"#F5EFE6",accent:"#C86D51",sub:"#4A3525",title:"「台灣話・真趣味！」",tag:"台語認證・拍貼留念",scenic:false},
+    8:{bg:"#0F172A",accent:"#FFD93D",sub:"#7DD3FC",title:"★ 閩語小明星 ★",tag:"STAR OF THE DAY",scenic:false},
+    9:{bg:"#FFFBF0",accent:"#F3C623",sub:"#4D78BC",title:"土庫 68 週年紀念",tag:"HAPPY ANNIVERSARY",scenic:false},
+    10:{bg:"#B91C1C",accent:"#FFD93D",sub:"#8B1E2B",title:"🏆 榮譽金榜・過關大吉 🏆",tag:"閩南語闖關榮譽證書",scenic:false},
+    11:{bg:"#FEF08A",accent:"#F97316",sub:"#9A3412",title:"☀️ 陽光活力・快樂過關",tag:"SUNNY DAY",scenic:false},
+    12:{bg:"#111827",accent:"#FDE047",sub:"#E5E7EB",title:"🎞️ 經典底片記憶",tag:"KODAK 400",scenic:false,film:true},
+    13:{bg:"#FBCFE8",accent:"#EC4899",sub:"#9D174D",title:"🎀 甜美粉紅派對",tag:"SWEET MOMENT",scenic:false},
+    14:{bg:"#D97706",accent:"#FEF08A",sub:"#451A03",title:"✨ VIP 榮耀金框 ✨",tag:"PREMIUM EDITION",scenic:false},
+    15:{bg:"#090D16",accent:"#22D3EE",sub:"#F472B6",title:"⚡ 派對霓虹之夜 ⚡",tag:"PARTY NIGHT",scenic:false},
+    16:{bg:"#10B981",accent:"#ECFDF5",sub:"#065F46",title:"🌿 清新自然綠框",tag:"FRESH STYLE",scenic:false},
+    17:{bg:"#166534",accent:"#FDE047",sub:"#B91C1C",title:"🎄 聖誕樹禮物派對",tag:"聖誕快樂・禮物滿滿",scenic:false,xmas:true},
+    18:{bg:"#0284C7",accent:"#FFFFFF",sub:"#0369A1",title:"⛄ 小雪人禮物村",tag:"冬季聖誕・幸福留念",scenic:false,xmas:true},
+    19:{bg:"#1E293B",accent:"#FDE047",sub:"#F59E0B",title:"🦌 麋鹿雪橇平安夜",tag:"✨ 叮叮噹・聖誕平安夜 ✨",scenic:false,xmas:true},
+    20:{bg:"#FFFDF9",accent:"#DC2626",sub:"#15803D",title:"🎁 HO HO HO! 聖誕快樂",tag:"Merry Christmas",scenic:false,xmas:true},
+    21:{bg:"#0F172A",accent:"#FDE047",sub:"#B91C1C",title:"❄️ Merry Christmas",tag:"聖誕夢幻景深・幸福留念",scenic:true,xmas:true},
+    22:{bg:"#064E3B",accent:"#FDE047",sub:"#065F46",title:"✨ Golden X'mas ✨",tag:"金色星光聖誕樹",scenic:true,xmas:true},
+    23:{bg:"#451A03",accent:"#FDBA74",sub:"#9A3412",title:"🧦 Cozy Christmas",tag:"暖爐壁爐聖誕夜",scenic:true,xmas:true},
+    24:{bg:"#0F172A",accent:"#FEF08A",sub:"#7DD3FC",title:"🛷 Silent Night ❄️",tag:"奇幻雪夜極光雪橇",scenic:true,xmas:true},
+    25:{bg:"#9D174D",accent:"#FBCFE8",sub:"#BE185D",title:"🎀 Sweet X'mas 🎀",tag:"粉紅甜美雪花派對",scenic:true,xmas:true},
+    26:{bg:"#7F1D1D",accent:"#FDE047",sub:"#991B1B",title:"🏮 土庫冬至慶團圓",tag:"暖心湯圓・好運相隨",scenic:true},
+    27:{bg:"#78350F",accent:"#FEF08A",sub:"#B45309",title:"🥣 土庫冬至慶團圓",tag:"圓圓滿滿・幸福加倍",scenic:true},
+    28:{bg:"#7C2D12",accent:"#FDE047",sub:"#C2410C",title:"🌸 土庫冬至・圓圓滿滿",tag:"福氣滿滿・冬至大吉",scenic:true},
+    29:{bg:"#0F172A",accent:"#FDE047",sub:"#BAE6FD",title:"🌙 土庫冬至團圓夜",tag:"暖心相聚・幸福過冬",scenic:true},
+    30:{bg:"#831843",accent:"#FBCFE8",sub:"#BE185D",title:"🌸 土庫冬至・好運團圓",tag:"吃甜湯圓・事事圓滿",scenic:true}
+  };
+  const t=themes[i]||{bg:"#1B477D",accent:"#FFD93D",sub:"#1B477D",title:"🎄 聖誕時光機",tag:"HAPPY HOLIDAYS",scenic:false};
+  if(t.scenic){
+    const vig=ctx.createRadialGradient(w*0.5,h*0.44,w*0.28,w*0.5,h*0.5,w*0.72);
+    vig.addColorStop(0,"rgba(0,0,0,0)");vig.addColorStop(0.75,"rgba(0,0,0,0.16)");vig.addColorStop(1,"rgba(0,0,0,0.68)");
+    ctx.fillStyle=vig;ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle=t.accent;ctx.lineWidth=6;ctx.strokeRect(18,18,w-36,h-36);
+    for(let k=0;k<8;k++){
+      const sx=k<4?(68+k*95):(w-68-(k-4)*95),sy=48+(k%2)*16;
+      drawStar(ctx,sx,sy,11,t.accent,k*0.35);
+    }
+    ctx.save();
+    ctx.fillStyle="rgba(255,255,255,0.9)";ctx.strokeStyle=t.accent;ctx.lineWidth=4;
+    ctx.beginPath();ctx.roundRect(230,746,740,116,28);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,t.title,w/2,788,"900 42px 'PingFang TC','Microsoft JhengHei',sans-serif",t.sub);
+    ctx.fillStyle="#475569";ctx.font="bold 22px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(t.tag+"｜"+getTodayDateStr(),w/2,834);
+    ctx.restore();
+  }else{
+    ctx.fillStyle=t.bg;ctx.fillRect(0,0,w,h);
+    if(t.film){
+      ctx.fillStyle="#F3F4F6";
+      for(let fx=34;fx<w-34;fx+=58){ctx.fillRect(fx,14,30,18);ctx.fillRect(fx,h-32,30,18);}
+    }
+    ctx.strokeStyle=t.accent;ctx.lineWidth=6;ctx.strokeRect(22,22,w-44,h-44);
+    ctx.clearRect(56,42,1088,712);
+    ctx.strokeStyle=t.accent;ctx.lineWidth=4;ctx.strokeRect(56,42,1088,712);
+    drawStar(ctx,58,44,20,t.accent,0.2);
+    drawStar(ctx,w-58,44,20,t.accent,-0.2);
+    drawStar(ctx,58,754,18,t.accent,0.4);
+    drawStar(ctx,w-58,754,18,t.accent,-0.4);
+    ctx.save();
+    ctx.fillStyle="rgba(255,255,255,0.92)";ctx.strokeStyle=t.accent;ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.roundRect(140,768,920,104,22);ctx.fill();ctx.stroke();
+    drawMarkerText(ctx,t.title,w/2,806,"900 40px 'PingFang TC','Microsoft JhengHei',sans-serif",t.sub==="#E5E7EB"?"#111827":t.sub);
+    ctx.fillStyle="#475569";ctx.font="bold 21px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(t.tag+"｜"+getTodayDateStr(),w/2,846);
+    ctx.restore();
+  }
+  return c.toDataURL('image/png');
+}
+
 function makeFrame(i){
+  if(photoOrientation==='landscape')return makeLandscapeFrame(i);
   const c=document.createElement('canvas');c.width=900;c.height=1200;
   const ctx=c.getContext('2d'),w=900,h=1200;
   if(i===1){
@@ -1674,15 +1760,41 @@ selectFrameItem(frameList[0]);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFrameDates();});
 setInterval(syncFrameDates,30000);
 
+let photoOrientation='portrait';
+function getOutputSize(){
+  const isHiRes=video&&((video.videoWidth||0)>=2000||(video.videoHeight||0)>=1400);
+  if(isHiRes)return photoOrientation==='landscape'?{w:1920,h:1440}:{w:1440,h:1920};
+  return photoOrientation==='landscape'?{w:1200,h:900}:{w:900,h:1200};
+}
+function getPreviewSize(){return photoOrientation==='landscape'?{w:480,h:360}:{w:360,h:480};}
+function setPhotoOrientation(mode){
+  if(mode!=='portrait'&&mode!=='landscape')return;
+  if(photoOrientation===mode)return;
+  photoOrientation=mode;
+  document.body.classList.toggle('landscape-mode',mode==='landscape');
+  document.querySelectorAll('#orientToggle .orient-btn').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.orient===mode);
+  });
+  const ob=document.getElementById('orientBoothBtn');
+  if(ob)ob.innerText=mode==='landscape'?'🖥️ 橫式 (4:3)':'📱 直式 (3:4)';
+  Object.keys(bgPresetCache).forEach(k=>delete bgPresetCache[k]);
+  syncFrameDates(true);
+  requestAnimationFrame(()=>{fitSelectGrid();fitBoothBox();});
+}
+function togglePhotoOrientation(){
+  setPhotoOrientation(photoOrientation==='portrait'?'landscape':'portrait');
+}
+
 function fitSelectGrid(){
   const grid=document.getElementById('frameSelector');
   if(!grid||grid.offsetParent===null)return;
+  const ratio=photoOrientation==='landscape'?(4/3):(3/4);
   if(isMobileCarousel()){
     grid.style.gridTemplateColumns='';
     grid.style.justifyContent='';
     const lblH=34;
     const maxW=grid.clientWidth*0.78;
-    const maxH=(grid.clientHeight-16-lblH)*3/4;
+    const maxH=(grid.clientHeight-16-lblH)*ratio;
     const cardW=Math.max(150,Math.floor(Math.min(maxW,maxH)));
     grid.style.setProperty('--mobile-card-w',cardW+'px');
     return;
@@ -1692,7 +1804,7 @@ function fitSelectGrid(){
   const gap=10,lblH=28;
   const maxCardW=(grid.clientWidth-gap*(cols-1)-8)/cols;
   const maxCardH=(grid.clientHeight-gap*(rows-1)-8)/rows;
-  const cardW=Math.min(maxCardW,(maxCardH-lblH)*3/4);
+  const cardW=Math.min(maxCardW,(maxCardH-lblH)*ratio);
   if(cardW>40){
     grid.style.gridTemplateColumns=`repeat(${cols}, ${Math.floor(cardW)}px)`;
     grid.style.justifyContent='center';
@@ -1708,8 +1820,8 @@ function fitBoothBox(){
   const availW=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
   const availH=wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2;
   if(availW<=0||availH<=0)return;
-  let w=availW,h=w*4/3;
-  if(h>availH){h=availH;w=h*3/4;}
+  let w=availW,h=photoOrientation==='landscape'?(w*3/4):(w*4/3);
+  if(h>availH){h=availH;w=photoOrientation==='landscape'?(h*4/3):(h*3/4);}
   box.style.width=Math.floor(w)+"px";
   box.style.height=Math.floor(h)+"px";
 }
@@ -1786,14 +1898,28 @@ async function initCamera(){
   statusText.innerText="⏳ 正在請求相機權限...";
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){statusText.innerText="❌ 無法存取電腦相機（可點上方改用手機掃碼當鏡頭）";return;}
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}},audio:false});
+    let s=null;
+    try{
+      s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:3840},height:{ideal:2160}},audio:false});
+    }catch(_){
+      try{
+        s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}},audio:false});
+      }catch(_2){
+        s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+      }
+    }
     localCamStream=s;
     isUsingPhoneCam=false;
     isVideoMirrored=true;
     syncMirrorToggleBtn();
     document.getElementById('switchLocalCamBtn').style.display='none';
     document.getElementById('mirrorToggleBtn').style.display='none';
-    video.srcObject=s;await video.play();camOverlay.style.display="none";statusText.innerText="✨ 準備好就按下拍照！";
+    video.srcObject=s;await video.play();camOverlay.style.display="none";
+    const track=s.getVideoTracks&&s.getVideoTracks()[0];
+    const st=track&&track.getSettings?track.getSettings():{};
+    const tier=st.width>=3800?'4K ':st.width>=2500?'2K ':st.width>=1900?'1080p ':'';
+    const resTag=(st.width&&st.height)?`（${tier}${st.width}×${st.height}）`:'';
+    statusText.innerText=`✨ 電腦鏡頭已就緒${resTag}，準備好就按下拍照！`;
     startPreviewLoop();
   }catch(err){statusText.innerText="❌ 找不到電腦鏡頭或權限被拒（可點「📹 手機當鏡頭」掃碼使用）";}
 }
@@ -2159,6 +2285,8 @@ function applySkinRetouchToImageData(imgData,w,h,params,splitX=-1){
 
 function drawMirroredVideoToCtx(targetCtx,w,h){
   targetCtx.save();
+  targetCtx.imageSmoothingEnabled=true;
+  targetCtx.imageSmoothingQuality='high';
   if(isVideoMirrored){targetCtx.translate(w,0);targetCtx.scale(-1,1);}
   const vw=video.videoWidth||3,vh=video.videoHeight||4;
   const vr=vw/vh,tr=w/h;
@@ -2574,11 +2702,12 @@ function getAllBgModes(){
 }
 
 function getPresetBgCanvas(id){
-  if(bgPresetCache[id])return bgPresetCache[id];
+  const {w,h}=getOutputSize();
+  const cacheKey=`${id}_${photoOrientation}_${w}x${h}`;
+  if(bgPresetCache[cacheKey])return bgPresetCache[cacheKey];
   const c=document.createElement('canvas');
-  c.width=900;c.height=1200;
+  c.width=w;c.height=h;
   const ctx=c.getContext('2d');
-  const w=900,h=1200;
 
   if(id==="xmas_cozy"){
     const bg=ctx.createLinearGradient(0,0,0,h);
@@ -2647,7 +2776,7 @@ function getPresetBgCanvas(id){
       ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fill();
     }
   }
-  bgPresetCache[id]=c;
+  bgPresetCache[cacheKey]=c;
   return c;
 }
 
@@ -2905,14 +3034,14 @@ syncBgUI();
 
 function startPreviewLoop(){
   if(previewRafId)return;
-  const pw=360,ph=480;
-  if(previewCanvas.width!==pw){previewCanvas.width=pw;previewCanvas.height=ph;}
-  if(rawPreviewCanvas.width!==pw){rawPreviewCanvas.width=pw;rawPreviewCanvas.height=ph;}
   previewCanvas.style.display='block';
   const step=(ts)=>{
     if(!video.srcObject||document.getElementById('boothScreen').style.display==='none'){
       previewRafId=null;return;
     }
+    const {w:pw,h:ph}=getPreviewSize();
+    if(previewCanvas.width!==pw||previewCanvas.height!==ph){previewCanvas.width=pw;previewCanvas.height=ph;}
+    if(rawPreviewCanvas.width!==pw||rawPreviewCanvas.height!==ph){rawPreviewCanvas.width=pw;rawPreviewCanvas.height=ph;}
     if(resultImage.style.display!=='block'&&video.readyState>=2&&ts-lastPreviewTime>=32){
       lastPreviewTime=ts;
       drawMirroredVideoToCtx(rawPCtx,pw,ph);
@@ -3031,7 +3160,8 @@ async function takePhoto(){
   toggleArPanel(false);
   toggleBgPanel(false);
   document.getElementById('splitCompareOverlay').style.display='none';
-  const w=900,h=1200;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
+  const {w,h}=getOutputSize();canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   isCapturingPhoto=true;
   try{
     if(video.srcObject){
@@ -3055,7 +3185,7 @@ async function takePhoto(){
   }
   ctx.drawImage(frameOverlay,0,0,w,h);
   const d=canvas.toDataURL('image/jpeg',0.94);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('phoneCamBtn').style.display='none';document.getElementById('mirrorToggleBtn').style.display='none';document.getElementById('switchLocalCamBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('orientBoothBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('phoneCamBtn').style.display='none';document.getElementById('mirrorToggleBtn').style.display='none';document.getElementById('switchLocalCamBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
   publishHostAck({status:'done'});
   requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
@@ -3121,7 +3251,7 @@ function closeQrModal(){document.getElementById('qrModal').style.display='none';
 function resetBooth(){
   if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
   countdownEl.style.display='none';
-  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('bgBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';document.getElementById('phoneCamBtn').style.display='inline-block';
+  resultImage.style.display='none';document.getElementById('snapBtn').style.display='inline-block';document.getElementById('snapBtn').disabled=false;document.getElementById('timerGroup').style.display='flex';document.querySelectorAll('#timerGroup .timer-btn').forEach(btn=>btn.disabled=false);document.getElementById('beautyBtn').style.display='inline-block';document.getElementById('arBtn').style.display='inline-block';document.getElementById('bgBtn').style.display='inline-block';document.getElementById('orientBoothBtn').style.display='inline-block';document.getElementById('remoteBtn').style.display='inline-block';document.getElementById('phoneCamBtn').style.display='inline-block';
   document.getElementById('mirrorToggleBtn').style.display=isUsingPhoneCam?'inline-block':'none';
   document.getElementById('switchLocalCamBtn').style.display=isUsingPhoneCam?'inline-block':'none';
   document.getElementById('retakeBtn').style.display='none';document.getElementById('downloadBtn').style.display='none';document.getElementById('qrBtn').style.display='none';document.getElementById('retryQrBtn').style.display='none';
