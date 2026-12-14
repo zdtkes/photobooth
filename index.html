@@ -837,11 +837,85 @@ function makeLandscapeFrame(i){
     drawStar(ctx,w-58,754,18,t.accent,-0.4);
     ctx.save();
     ctx.fillStyle="rgba(255,255,255,0.93)";ctx.strokeStyle=t.accent;ctx.lineWidth=3.5;
-    ctx.beginPath();ctx.roundRect(140,768,920,104,22);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(160,768,880,104,22);ctx.fill();ctx.stroke();
     drawMarkerText(ctx,t.title,w/2,806,"900 40px 'PingFang TC','Microsoft JhengHei',sans-serif",t.sub==="#E5E7EB"?"#111827":t.sub);
     ctx.fillStyle="#475569";ctx.font="bold 21px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(t.tag+"｜"+getTodayDateStr(),w/2,846);
     ctx.restore();
+  }
+  // 1–16 非聖誕模板的橫式專屬角色與徽章裝飾
+  if(i===1){
+    drawSpeechBubble(ctx,118,86,-0.18,"#FFD93D","#1B477D","讚啦！","#FF6B9D");
+    drawBow(ctx,w-102,92,0.18,"#1B477D");
+    drawRosetteMedal(ctx,118,808,-0.12,"#FFD93D","#FF85A2","#1B477D","PASS");
+    drawCrownSeal(ctx,w-118,808,0.1,"#1B477D","#FFD93D","#FFFFFF","100");
+  }else if(i===2){
+    drawSpeechBubble(ctx,118,86,-0.18,"#FEF58E","#3B265E","真厲害！","#3B265E");
+    drawBow(ctx,w-102,92,0.18,"#3B265E");
+    drawTrophy(ctx,118,810,-0.08,"#FFD93D","#3B265E","#FEF58E","100");
+    drawRosetteMedal(ctx,w-118,808,0.12,"#FEF58E","#3B265E","#3B265E","讚");
+  }else if(i===3){
+    drawSpeechBubble(ctx,118,86,-0.18,"#FEF58E","#165B4B","金敖喔！","#E86A92");
+    drawBow(ctx,w-102,92,0.18,"#165B4B");
+    drawRosetteMedal(ctx,118,808,-0.12,"#FEF58E","#165B4B","#165B4B","讚");
+    drawTrophy(ctx,w-118,810,0.08,"#FFD93D","#165B4B","#FEF58E","PASS");
+  }else if(i===4){
+    drawSpeechBubble(ctx,118,86,-0.18,"#FFD93D","#2E1E5B","滿分！","#2E1E5B");
+    drawBow(ctx,w-102,92,0.18,"#2E1E5B");
+    drawCrownSeal(ctx,118,808,-0.1,"#2E1E5B","#FFD93D","#FFFFFF","100");
+    drawRosetteMedal(ctx,w-118,808,0.1,"#FFD93D","#F5B1EE","#2E1E5B","A+");
+  }else if(i===5){
+    drawBurst(ctx,92,80,32,0.2);drawBurst(ctx,w-92,80,32,-0.2);
+    drawSpeechBubble(ctx,124,88,-0.16,"#FACC15","#0F172A","水啦！","#EF4444");
+    drawRosetteMedal(ctx,118,808,-0.1,"#FACC15","#EF4444","#0F172A","OK");
+    drawTrophy(ctx,w-118,810,0.1,"#FACC15","#0F172A","#FFFFFF","WIN");
+  }else if(i===6){
+    drawBurst(ctx,102,78,30,0.1);drawBurst(ctx,w-102,78,30,-0.1);
+    drawTrophy(ctx,118,810,-0.08,"#FACC15","#F472B6","#1E1B4B","KO");
+    drawCrownSeal(ctx,w-118,808,0.1,"#F472B6","#FACC15","#1E1B4B","WIN");
+  }else if(i===7){
+    ctx.save();ctx.fillStyle="rgba(245,158,11,0.55)";
+    ctx.translate(92,48);ctx.rotate(-0.35);ctx.fillRect(-42,-12,84,24);ctx.restore();
+    ctx.save();ctx.fillStyle="rgba(245,158,11,0.55)";
+    ctx.translate(w-92,48);ctx.rotate(0.35);ctx.fillRect(-42,-12,84,24);ctx.restore();
+    drawSpeechBubble(ctx,120,806,-0.08,"#C86D51","#4A3525","台語讚","#4A3525");
+    drawRosetteMedal(ctx,w-118,808,0.1,"#F59E0B","#C86D51","#4A3525","讚");
+  }else if(i===8){
+    for(let s=0;s<14;s++){
+      drawStar(ctx,70+(s*85)%(w-140),s%2===0?34:768+(s%3)*30,9+(s%3)*4,"#FFD93D",s*0.4);
+    }
+    drawCrownSeal(ctx,118,808,-0.1,"#1D4ED8","#FFD93D","#FFFFFF","STAR");
+    drawBurst(ctx,w-118,808,34,0.25);
+  }else if(i===9){
+    drawCrownSeal(ctx,118,808,-0.1,"#4D78BC","#F3C623","#FFFFFF","68");
+    drawTrophy(ctx,w-118,810,0.1,"#F3C623","#4D78BC","#FFFFFF","68");
+    drawBow(ctx,102,82,-0.2,"#4D78BC");drawBow(ctx,w-102,82,0.2,"#F3C623");
+  }else if(i===10){
+    drawTrophy(ctx,118,810,-0.08,"#FFD93D","#8B1E2B","#8B1E2B","No.1");
+    drawRosetteMedal(ctx,w-118,808,0.1,"#FFD93D","#8B1E2B","#8B1E2B","金榜");
+    drawBow(ctx,w-104,84,0.2,"#FFD93D");
+  }else if(i===11){
+    drawBurst(ctx,92,76,32,0.15);drawBurst(ctx,w-92,76,32,-0.15);
+    drawSpeechBubble(ctx,120,806,-0.1,"#F97316","#9A3412","活力!","#9A3412");
+    drawRosetteMedal(ctx,w-118,808,0.1,"#F97316","#FDE047","#FFFFFF","PASS");
+  }else if(i===12){
+    ctx.save();ctx.fillStyle="#FDE047";ctx.font="bold 20px monospace";ctx.textAlign="center";
+    ctx.fillText("◀ 24A",108,818);ctx.fillText("25A ▶",w-108,818);ctx.restore();
+  }else if(i===13){
+    drawBow(ctx,104,82,-0.22,"#EC4899");drawBow(ctx,w-104,82,0.22,"#EC4899");
+    drawCrownSeal(ctx,118,808,-0.1,"#EC4899","#FEF08A","#FFFFFF","CUTE");
+    drawRosetteMedal(ctx,w-118,808,0.1,"#F472B6","#EC4899","#FFFFFF","♥");
+  }else if(i===14){
+    drawBurst(ctx,94,78,30,0.2);drawBurst(ctx,w-94,78,30,-0.2);
+    drawCrownSeal(ctx,118,808,-0.08,"#92400E","#FEF08A","#FEF08A","VIP");
+    drawTrophy(ctx,w-118,810,0.08,"#FEF08A","#78350F","#451A03","VIP");
+  }else if(i===15){
+    drawBurst(ctx,94,78,32,0.2);drawBurst(ctx,w-94,78,32,-0.2);
+    drawStar(ctx,118,808,30,"#22D3EE",0.2);drawStar(ctx,w-118,808,30,"#F472B6",-0.2);
+  }else if(i===16){
+    drawBow(ctx,102,82,-0.2,"#065F46");drawBow(ctx,w-102,82,0.2,"#065F46");
+    drawRosetteMedal(ctx,118,808,-0.1,"#ECFDF5","#065F46","#065F46","葉");
+    drawCrownSeal(ctx,w-118,808,0.1,"#065F46","#ECFDF5","#FFFFFF","OK");
   }
   // 喜氣洋洋的聖誕主題角色裝飾（依款式搭配聖誕老人、麋鹿、雪橇、聖誕樹、雪人、禮物與冬青）
   if(t.deco==="tree_gift"){
@@ -1864,7 +1938,10 @@ function setPhotoOrientation(mode){
   if(ob)ob.innerText=mode==='landscape'?'🖥️ 橫式 (4:3)':'📱 直式 (3:4)';
   Object.keys(bgPresetCache).forEach(k=>delete bgPresetCache[k]);
   syncFrameDates(true);
+  fitSelectGrid();
+  fitBoothBox();
   requestAnimationFrame(()=>{fitSelectGrid();fitBoothBox();});
+  setTimeout(()=>{fitSelectGrid();fitBoothBox();},60);
 }
 function togglePhotoOrientation(){
   setPhotoOrientation(photoOrientation==='portrait'?'landscape':'portrait');
