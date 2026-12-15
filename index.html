@@ -500,7 +500,7 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
     this.moveTo(x+rad,y);this.arcTo(x+w,y,x+w,y+h,rad);this.arcTo(x+w,y+h,x,y+h,rad);this.arcTo(x,y+h,x,y,rad);this.arcTo(x,y,x+w,y,rad);this.closePath();return this;
   };
 }
-const GAS_URL="https://script.google.com/macros/s/AKfycbz-R1zHGIfZrb7fypHdeQgiNG__fLMhPJpCxuuKdpkTIIehoNb7aHmADVzW6LgVxvAPdQ/exec";
+const GAS_URL="https://script.google.com/macros/s/AKfycbx9jBRf2IlZRkrq9RVTXm3tsFb0ZFH1pS03j6ox9YlqH9QtVs4RRfhg_ksmJZMxnf-ezw/exec";
 const video=document.getElementById('video'),canvas=document.getElementById('canvas'),frameOverlay=document.getElementById('frameOverlay'),resultImage=document.getElementById('resultImage'),countdownEl=document.getElementById('countdown'),statusText=document.getElementById('statusText'),selectorContainer=document.getElementById('frameSelector'),camOverlay=document.getElementById('startCamOverlay');
 
 function drawStar(ctx,cx,cy,r,color,rot=0){
@@ -2423,10 +2423,14 @@ async function syncCustomFramesFromCloud(manual=false){
         }
       }
       const prevFirstId=frameList[0]?frameList[0].id:'';
-      const hasCloudOrder=Array.isArray(data.order)&&data.order.length>0;
+      const supportsCloudOrder=Array.isArray(data.order);
+      let hasCloudOrder=supportsCloudOrder&&data.order.length>0;
       if(hasCloudOrder){
         try{localStorage.setItem(FRAME_FULL_ORDER_STORAGE_KEY,JSON.stringify(data.order));}catch(_){}
         if(applySavedFullOrder())cloudChanged=true;
+      }else if(supportsCloudOrder&&localStorage.getItem(FRAME_FULL_ORDER_STORAGE_KEY)&&frameList.length){
+        const localIds=frameList.map(f=>f.id);
+        if(await pushFrameOrderToGas(localIds))hasCloudOrder=true;
       }
       if(cloudChanged){
         applySavedFullOrder();
@@ -2441,12 +2445,16 @@ async function syncCustomFramesFromCloud(manual=false){
         if(lbl&&manual){
           lbl.innerText=hasCloudOrder
             ?`☁️ 已同步 ${data.frames.length} 款雲端模板與順序！`
-            :`⚠️ 已同步 ${data.frames.length} 款雲端模板，但 GAS 未回傳順序（不同電腦會復原）`;
+            :(supportsCloudOrder
+              ?`⚠️ 雲端模板已同步（共 ${data.frames.length} 款），尚未儲存過順序，請點「⇅ 調整順序」並按「✓ 完成」`
+              :`⚠️ 已同步 ${data.frames.length} 款雲端模板，但 GAS 未回傳順序（不同電腦會復原）`);
         }
       }else if(lbl&&manual){
         lbl.innerText=hasCloudOrder
           ?`✅ 雲端模板與順序已是最新（共 ${data.frames.length} 款）`
-          :`⚠️ 雲端模板已同步（共 ${data.frames.length} 款），但 GAS 尚未回傳順序`;
+          :(supportsCloudOrder
+            ?`⚠️ 雲端模板已同步（共 ${data.frames.length} 款），尚未儲存過順序，請點「⇅ 調整順序」並按「✓ 完成」`
+            :`⚠️ 雲端模板已同步（共 ${data.frames.length} 款），但 GAS 尚未回傳順序`);
       }
     }else if(lbl&&manual){
       lbl.innerText='⚠️ GAS 後端尚未開啟 listFrames 同步功能';
