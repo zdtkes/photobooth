@@ -48,6 +48,15 @@ h1{margin:2px 0;font-size:clamp(18px,3.2vw,26px);letter-spacing:2px;color:#ffd93
 .frame-del-btn{position:absolute;top:6px;left:38px;z-index:2;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(22,16,44,.78);color:#ff7aa8;border:1px solid rgba(255,122,168,.55);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .frame-del-btn:hover{background:#ff7aa8;color:#fff;border-color:#ff7aa8}
 .frame-card.reordering{cursor:grab}
+.frame-card.reorder-selected{border-color:#38bdf8;box-shadow:0 0 18px rgba(56,189,248,.65);background:rgba(56,189,248,.16)}
+.frame-card.reorder-selected::before{content:"☑ 多選";position:absolute;top:6px;right:6px;z-index:4;background:#38bdf8;color:#0f172a;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.frame-card.reordering.active::after{display:none}
+.reorder-batch-bar{width:100%;display:none;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:5px 8px;margin-bottom:4px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.42);border-radius:12px;flex-shrink:0}
+.reorder-batch-bar.open{display:flex}
+.reorder-batch-bar span{font-size:12px;font-weight:bold;color:#7dd3fc;margin-right:4px}
+.reorder-batch-bar button{padding:5px 10px;font-size:12px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:none}
+.reorder-batch-bar button:hover:not(:disabled){background:#38bdf8;color:#0f172a;border-color:#38bdf8}
+.reorder-batch-bar button:disabled{opacity:.4;cursor:not-allowed}
 .frame-card.drag-over{border-color:#7dd3fc;box-shadow:0 0 16px rgba(125,211,252,.65)}
 .frame-order-bar{position:absolute;left:6px;right:6px;bottom:32px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;background:rgba(22,16,44,.88);border:1px solid rgba(255,217,61,.6);border-radius:999px;padding:3px 6px;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .frame-order-btn{width:26px;height:24px;padding:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:12px;line-height:1;box-shadow:none;display:flex;align-items:center;justify-content:center}
@@ -232,6 +241,14 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
     <button id="resetOrderBtn" class="reorder-inline-btn" onclick="resetFrameOrder()" style="display:none">↺ 預設順序</button>
     <button id="syncFramesBtn" class="download-inline-btn" onclick="syncCustomFramesFromCloud(true)">☁️ 同步模板</button>
   </div>
+  <div id="reorderBatchBar" class="reorder-batch-bar">
+    <span id="reorderSelCount">點擊相框可多選一起移動（已選 0 款）</span>
+    <button type="button" id="batchTopBtn" onclick="moveSelectedFramesToEdge('start')" disabled>⇤ 最前</button>
+    <button type="button" id="batchPrevBtn" onclick="moveSelectedFrames(-1)" disabled>◀ 前移</button>
+    <button type="button" id="batchNextBtn" onclick="moveSelectedFrames(1)" disabled>後移 ▶</button>
+    <button type="button" id="batchEndBtn" onclick="moveSelectedFramesToEdge('end')" disabled>⇥ 最後</button>
+    <button type="button" id="batchClearBtn" onclick="clearReorderSelection()" disabled>✕ 取消選取</button>
+  </div>
   <div class="select-footer">
     <div id="selectedLabel">目前選擇：榮譽證書・藍金</div>
     <button onclick="enterCameraMode()" style="width:100%;max-width:320px;font-size:16px;padding:13px 24px">📷 選好了！進入聖誕時光機拍照 →</button>
@@ -273,8 +290,8 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
         <div class="beauty-presets" id="beautyPresets"></div>
         <div class="beauty-sliders">
           <div class="beauty-slider-row">
-            <div class="beauty-slider-label"><span>磨皮程度</span><span class="val" id="valRetouch">0.70</span></div>
-            <input type="range" id="sliderRetouch" min="0" max="1" step="0.05" value="0.70" oninput="onBeautySliderChange()">
+            <div class="beauty-slider-label"><span>磨皮程度</span><span class="val" id="valRetouch">0.50</span></div>
+            <input type="range" id="sliderRetouch" min="0" max="1" step="0.05" value="0.50" oninput="onBeautySliderChange()">
           </div>
           <div class="beauty-slider-row">
             <div class="beauty-slider-label"><span>美白程度</span><span class="val" id="valWhiten">0.80</span></div>
@@ -403,11 +420,6 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
     <button type="button" class="remote-pill active" data-facing="environment" onclick="setPhoneFacing('environment')">📷 後置主鏡頭</button>
     <button type="button" class="remote-pill" data-facing="user" onclick="setPhoneFacing('user')">🤳 前置鏡頭</button>
     <button type="button" id="phoneTorchBtn" class="remote-pill" onclick="togglePhoneTorch()" style="display:none">🔦 補光燈：關</button>
-  </div>
-  <div class="remote-delay-row">
-    <button type="button" class="remote-pill active" data-res="1080p" onclick="setPhoneResolution('1080p')">1080p 高畫質</button>
-    <button type="button" class="remote-pill" data-res="4k" onclick="setPhoneResolution('4k')">4K 超清</button>
-    <button type="button" class="remote-pill" data-res="720p" onclick="setPhoneResolution('720p')">720p 流暢</button>
   </div>
   <div style="display:flex;gap:10px;width:100%;max-width:380px;justify-content:center">
     <button id="phoneStartStreamBtn" type="button" class="primary-pink" onclick="startPhoneCamStream()" style="flex:1;padding:11px 14px;font-size:14px">🎥 啟動並連線</button>
@@ -1628,10 +1640,12 @@ function makeFrame(i,scale=1){return makeFrameCanvas(i,scale).toDataURL('image/p
 let lastRenderedDate=getTodayDateStr(),activeBuiltInIndex=1,selectedFrameId="f1",currentPage=1;
 const PAGE_SIZE=4;
 const FRAME_ORDER_STORAGE_KEY='photobooth_frame_order_v2';
+const FRAME_FULL_ORDER_STORAGE_KEY='photobooth_frame_full_order_v1';
 const FRAME_DELETED_STORAGE_KEY='photobooth_frame_deleted_v1';
 const DELETE_FRAME_PASSWORD='2140';
 const frameList=[];
 let reorderMode=false,draggedFrameIdx=-1,pendingDeleteFrameId=null,pendingDeleteKind='frame',pendingDeleteBgId=null;
+const reorderSelectedIds=new Set();
 
 function isMobileCarousel(){
   return window.innerWidth<640&&window.innerHeight>=window.innerWidth;
@@ -1704,7 +1718,7 @@ function renderFramePage(){
   pageItems.forEach((item,localIdx)=>{
     const globalIdx=start+localIdx;
     const btn=document.createElement('div');
-    btn.className='frame-card'+(item.id===selectedFrameId?' active':'')+(reorderMode?' reordering':'');
+    btn.className='frame-card'+(item.id===selectedFrameId?' active':'')+(reorderMode?' reordering':'')+(reorderMode&&reorderSelectedIds.has(item.id)?' reorder-selected':'');
     btn.title=item.name;
     const img=document.createElement('img');img.src=getFrameThumbUrl(item);btn.appendChild(img);
     const dl=document.createElement('button');dl.type='button';dl.className='frame-dl-btn';dl.title='下載此模板';dl.innerText='⬇';dl.onclick=(ev)=>{ev.stopPropagation();downloadFrameItem(item);};btn.appendChild(dl);
@@ -1729,9 +1743,10 @@ function renderFramePage(){
       btn.appendChild(bar);
     }
     const lbl=document.createElement('div');lbl.className='card-label';lbl.innerText=item.name;btn.appendChild(lbl);
-    btn.onclick=()=>selectFrameItem(item);
+    btn.onclick=()=>reorderMode?toggleReorderSelect(item.id):selectFrameItem(item);
     selectorContainer.appendChild(btn);
   });
+  syncReorderBatchBar(visibleFrames);
   if(mobile){
     const activeIdx=Math.max(0,visibleFrames.findIndex(f=>f.id===selectedFrameId));
     document.getElementById('pageIndicator').innerText=`第 ${activeIdx+1} / ${Math.max(1,visibleFrames.length)} 款`;
@@ -1791,8 +1806,35 @@ function downloadSelectedFrame(){
   downloadFrameItem(item);
 }
 
+function toggleReorderSelect(id){
+  if(reorderSelectedIds.has(id))reorderSelectedIds.delete(id);
+  else reorderSelectedIds.add(id);
+  renderFramePage();
+}
+
+function clearReorderSelection(){
+  reorderSelectedIds.clear();
+  renderFramePage();
+}
+
+function syncReorderBatchBar(visibleFrames){
+  const bar=document.getElementById('reorderBatchBar');
+  if(!bar)return;
+  bar.classList.toggle('open',reorderMode);
+  if(!reorderMode)return;
+  const visibleIds=new Set((visibleFrames||getVisibleFrames()).map(f=>f.id));
+  const count=[...reorderSelectedIds].filter(id=>visibleIds.has(id)).length;
+  const lbl=document.getElementById('reorderSelCount');
+  if(lbl)lbl.innerText=count>0?`已選 ${count} 款（可用下方按鈕或拖曳一起移動）`:'點擊相框可多選，或直接拖曳／點 ◀ ▶ 移動';
+  ['batchTopBtn','batchPrevBtn','batchNextBtn','batchEndBtn','batchClearBtn'].forEach(bid=>{
+    const el=document.getElementById(bid);
+    if(el)el.disabled=(count===0);
+  });
+}
+
 function toggleReorderMode(){
   reorderMode=!reorderMode;
+  if(!reorderMode)reorderSelectedIds.clear();
   const btn=document.getElementById('reorderModeBtn');
   const rst=document.getElementById('resetOrderBtn');
   btn.classList.toggle('active',reorderMode);
@@ -1805,7 +1847,34 @@ function saveFrameOrder(){
   try{
     const order=frameList.filter(f=>f.builtInIdx).map(f=>f.builtInIdx);
     localStorage.setItem(FRAME_ORDER_STORAGE_KEY,JSON.stringify(order));
+    const fullOrder=frameList.map(f=>f.id);
+    localStorage.setItem(FRAME_FULL_ORDER_STORAGE_KEY,JSON.stringify(fullOrder));
   }catch(_){}
+}
+
+function applySavedFullOrder(){
+  try{
+    const raw=localStorage.getItem(FRAME_FULL_ORDER_STORAGE_KEY);
+    if(!raw)return false;
+    const saved=JSON.parse(raw);
+    if(!Array.isArray(saved)||!saved.length)return false;
+    const byId=new Map(frameList.map(f=>[f.id,f]));
+    const next=[];
+    const used=new Set();
+    saved.forEach(id=>{
+      const item=byId.get(id);
+      if(item&&!used.has(id)){next.push(item);used.add(id);}
+    });
+    frameList.forEach(item=>{
+      if(!used.has(item.id)){next.push(item);used.add(item.id);}
+    });
+    const orderChanged=next.some((item,idx)=>frameList[idx]!==item);
+    if(orderChanged){
+      frameList.length=0;
+      next.forEach(item=>frameList.push(item));
+    }
+    return orderChanged;
+  }catch(_){return false;}
 }
 
 function loadDeletedFrames(){
@@ -1899,7 +1968,69 @@ function loadFrameOrder(defaultOrder){
   }catch(_){return available;}
 }
 
+function moveSelectedFramesToVisibleAnchor(anchorItem,insertAfter){
+  const visible=getVisibleFrames();
+  const moving=visible.filter(f=>reorderSelectedIds.has(f.id));
+  if(!moving.length)return;
+  const movingIds=new Set(moving.map(f=>f.id));
+  for(let i=frameList.length-1;i>=0;i--){
+    if(movingIds.has(frameList[i].id))frameList.splice(i,1);
+  }
+  if(!anchorItem){
+    frameList.push(...moving);
+  }else{
+    const anchorIdx=frameList.findIndex(f=>f.id===anchorItem.id);
+    const pos=anchorIdx<0?frameList.length:(insertAfter?anchorIdx+1:anchorIdx);
+    frameList.splice(pos,0,...moving);
+  }
+  const newVisible=getVisibleFrames();
+  const firstNewIdx=newVisible.findIndex(f=>f.id===moving[0].id);
+  if(firstNewIdx>=0)currentPage=Math.floor(firstNewIdx/PAGE_SIZE)+1;
+  saveFrameOrder();
+  renderFramePage();
+}
+
+function moveSelectedFrames(delta){
+  const visible=getVisibleFrames();
+  const selIndices=[];
+  visible.forEach((f,idx)=>{if(reorderSelectedIds.has(f.id))selIndices.push(idx);});
+  if(!selIndices.length)return;
+  if(delta<0){
+    let anchorIdx=Math.max(0,selIndices[0]-1);
+    while(anchorIdx>=0&&reorderSelectedIds.has(visible[anchorIdx].id))anchorIdx--;
+    if(anchorIdx<0){
+      const firstUnselected=visible.find(f=>!reorderSelectedIds.has(f.id));
+      moveSelectedFramesToVisibleAnchor(firstUnselected||null,false);
+    }else{
+      moveSelectedFramesToVisibleAnchor(visible[anchorIdx],false);
+    }
+  }else{
+    let anchorIdx=Math.min(visible.length-1,selIndices[selIndices.length-1]+1);
+    while(anchorIdx<visible.length&&reorderSelectedIds.has(visible[anchorIdx].id))anchorIdx++;
+    if(anchorIdx>=visible.length){
+      moveSelectedFramesToVisibleAnchor(visible[visible.length-1],true);
+    }else{
+      moveSelectedFramesToVisibleAnchor(visible[anchorIdx],true);
+    }
+  }
+}
+
+function moveSelectedFramesToEdge(edge){
+  const visible=getVisibleFrames();
+  const unselected=visible.filter(f=>!reorderSelectedIds.has(f.id));
+  if(!unselected.length)return;
+  if(edge==='start'){
+    moveSelectedFramesToVisibleAnchor(unselected[0],false);
+  }else{
+    moveSelectedFramesToVisibleAnchor(unselected[unselected.length-1],true);
+  }
+}
+
 function moveFrameItem(id,delta){
+  if(reorderSelectedIds.has(id)&&reorderSelectedIds.size>1){
+    moveSelectedFrames(delta);
+    return;
+  }
   const visible=getVisibleFrames();
   const vIdx=visible.findIndex(f=>f.id===id);
   const vTarget=vIdx+delta;
@@ -1916,8 +2047,14 @@ function moveFrameItem(id,delta){
 function moveFrameToIndex(fromVisIdx,toVisIdx){
   const visible=getVisibleFrames();
   if(fromVisIdx<0||toVisIdx<0||fromVisIdx>=visible.length||toVisIdx>=visible.length||fromVisIdx===toVisIdx)return;
-  const fromIdx=frameList.findIndex(f=>f.id===visible[fromVisIdx].id);
+  const fromItem=visible[fromVisIdx];
   const targetItem=visible[toVisIdx];
+  if(fromItem&&reorderSelectedIds.has(fromItem.id)&&reorderSelectedIds.size>1){
+    if(reorderSelectedIds.has(targetItem.id))return;
+    moveSelectedFramesToVisibleAnchor(targetItem,fromVisIdx<toVisIdx);
+    return;
+  }
+  const fromIdx=frameList.findIndex(f=>f.id===fromItem.id);
   if(fromIdx<0||!targetItem)return;
   const [moved]=frameList.splice(fromIdx,1);
   const newTargetIdx=frameList.findIndex(f=>f.id===targetItem.id);
@@ -1929,7 +2066,10 @@ function moveFrameToIndex(fromVisIdx,toVisIdx){
 }
 
 function resetFrameOrder(){
-  try{localStorage.removeItem(FRAME_ORDER_STORAGE_KEY);}catch(_){}
+  try{
+    localStorage.removeItem(FRAME_ORDER_STORAGE_KEY);
+    localStorage.removeItem(FRAME_FULL_ORDER_STORAGE_KEY);
+  }catch(_){}
   const builtInMap=new Map();
   const customItems=[];
   frameList.forEach(item=>{
@@ -2066,7 +2206,15 @@ async function syncCustomFramesFromCloud(manual=false){
         }
       }
     });
-    if(changed)renderFramePage();
+    if(changed){
+      applySavedFullOrder();
+      const visible=getVisibleFrames();
+      if(visible.length&&!reorderMode&&frameList[0]&&selectedFrameId===frameList[0].id&&visible[0].id!==selectedFrameId){
+        selectFrameItem(visible[0]);
+      }else{
+        renderFramePage();
+      }
+    }
 
     // 2. 向 GAS 雲端讀取所有跨裝置共享模板
     if(!GAS_URL)return;
@@ -2106,6 +2254,7 @@ async function syncCustomFramesFromCloud(manual=false){
         }
       }
       if(cloudChanged){
+        applySavedFullOrder();
         if(!frameList.some(f=>f.id===selectedFrameId)&&frameList.length)selectFrameItem(frameList[0]);
         else renderFramePage();
         if(lbl&&manual)lbl.innerText=`☁️ 已同步 ${data.frames.length} 款雲端模板！`;
@@ -2439,14 +2588,14 @@ function startCountdown(){
 /* ===== 皮膚美化引擎（參考 LiYing --skin-retouch 效果：磨皮 0.7 / 美白 0.8） ===== */
 const BEAUTY_PRESETS=[
   {id:"off",name:"原圖關閉",retouch:0.00,whiten:0.00,rosy:0.00,clarity:0.00},
-  {id:"liying",name:"LiYing 經典",retouch:0.70,whiten:0.80,rosy:0.15,clarity:0.25},
+  {id:"liying",name:"LiYing 經典",retouch:0.50,whiten:0.80,rosy:0.15,clarity:0.25},
   {id:"natural",name:"自然清透",retouch:0.35,whiten:0.30,rosy:0.10,clarity:0.20},
   {id:"korean",name:"韓系水光",retouch:0.65,whiten:0.75,rosy:0.25,clarity:0.20},
   {id:"japanese",name:"日系柔焦",retouch:0.85,whiten:0.60,rosy:0.20,clarity:0.10},
   {id:"men",name:"男生清爽",retouch:0.40,whiten:0.20,rosy:0.05,clarity:0.35}
 ];
 let activePresetId="liying";
-let beautyParams={retouch:0.70,whiten:0.80,rosy:0.15,clarity:0.25};
+let beautyParams={retouch:0.50,whiten:0.80,rosy:0.15,clarity:0.25};
 let splitCompareEnabled=false;
 let splitRatio=0.5;
 let previewRafId=null,lastPreviewTime=0;
@@ -3926,7 +4075,7 @@ const WEBRTC_ICE_CONFIG={
 };
 let hostCamRoomId=null,hostCamMqtt=null,hostCamPc=null,hostPendingCandidates=[],latestPhoneCamUrl='';
 let phoneCamRoomId=null,phoneCamMqtt=null,phoneCamPc=null,phonePendingCandidates=[];
-let phoneLocalStream=null,phoneFacingMode='environment',phoneResMode='1080p',phoneTorchOn=false,phoneWakeLock=null;
+let phoneLocalStream=null,phoneFacingMode='environment',phoneTorchOn=false,phoneWakeLock=null;
 
 function getCamSigTopic(roomId,dir){return `xmas-booth/${roomId}/${dir}`;}
 
@@ -4100,13 +4249,12 @@ function closePhoneCamModal(){
 
 /* --- 手機鏡頭發射端（?cam=<roomId>） --- */
 function getPhoneConstraints(){
-  const dims=phoneResMode==='4k'?{w:3840,h:2160}:(phoneResMode==='720p'?{w:1280,h:720}:{w:1920,h:1080});
   return {
     audio:false,
     video:{
       facingMode:{ideal:phoneFacingMode},
-      width:{ideal:dims.w},
-      height:{ideal:dims.h},
+      width:{ideal:4096},
+      height:{ideal:2160},
       frameRate:{ideal:30}
     }
   };
@@ -4116,15 +4264,32 @@ async function acquirePhoneMediaStream(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     throw new Error('瀏覽器不支援相機存取，請使用 HTTPS 網址開啟');
   }
+  let stream=null;
   try{
-    return await navigator.mediaDevices.getUserMedia(getPhoneConstraints());
+    stream=await navigator.mediaDevices.getUserMedia(getPhoneConstraints());
   }catch(_){
-    return await navigator.mediaDevices.getUserMedia({video:{facingMode:phoneFacingMode},audio:false});
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:phoneFacingMode},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    }catch(_2){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:phoneFacingMode},audio:false});
+    }
   }
+  try{
+    const track=stream.getVideoTracks()[0];
+    const caps=track&&track.getCapabilities?track.getCapabilities():null;
+    const st=track&&track.getSettings?track.getSettings():{};
+    if(caps&&caps.width&&caps.width.max&&(!st.width||st.width<caps.width.max)){
+      await track.applyConstraints({
+        width:{ideal:caps.width.max},
+        height:{ideal:(caps.height&&caps.height.max)||caps.width.max}
+      });
+    }
+  }catch(_){}
+  return stream;
 }
 
 async function boostPhoneVideoBitrate(pc){
-  const targetBps=phoneResMode==='4k'?12000000:(phoneResMode==='720p'?3000000:6500000);
+  const targetBps=12000000;
   for(const sender of pc.getSenders()){
     if(sender.track&&sender.track.kind==='video'){
       try{
@@ -4255,14 +4420,6 @@ async function setPhoneFacing(facing){
   phoneFacingMode=facing;
   document.querySelectorAll('#phoneCamScreen .remote-pill[data-facing]').forEach(btn=>{
     btn.classList.toggle('active',btn.dataset.facing===facing);
-  });
-  if(phoneLocalStream)await startPhoneCamStream();
-}
-
-async function setPhoneResolution(res){
-  phoneResMode=res;
-  document.querySelectorAll('#phoneCamScreen .remote-pill[data-res]').forEach(btn=>{
-    btn.classList.toggle('active',btn.dataset.res===res);
   });
   if(phoneLocalStream)await startPhoneCamStream();
 }
