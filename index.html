@@ -1658,6 +1658,19 @@ function getFrameFullUrl(item){
   return item.url;
 }
 
+function getVisibleFrames(){
+  return frameList.filter(f=>f.builtInIdx>0||!f.orientation||f.orientation===photoOrientation);
+}
+
+function detectImageOrientation(url){
+  return new Promise((resolve)=>{
+    const im=new Image();
+    im.onload=()=>resolve((im.naturalWidth>im.naturalHeight)?'landscape':'portrait');
+    im.onerror=()=>resolve(photoOrientation);
+    im.src=url;
+  });
+}
+
 function selectFrameItem(item){
   selectedFrameId=item.id;
   activeBuiltInIndex=item.builtInIdx||0;
@@ -1668,6 +1681,7 @@ function selectFrameItem(item){
 }
 
 function renderFramePage(){
+  const visibleFrames=getVisibleFrames();
   const mobile=isMobileCarousel();
   selectorContainer.classList.toggle('mobile-carousel',mobile);
   const stepTag=document.querySelector('#selectScreen .step-tag');
@@ -1677,14 +1691,14 @@ function renderFramePage(){
 
   let pageItems=[],start=0;
   if(mobile){
-    pageItems=frameList;
+    pageItems=visibleFrames;
     start=0;
   }else{
-    const totalPages=Math.max(1,Math.ceil(frameList.length/PAGE_SIZE));
+    const totalPages=Math.max(1,Math.ceil(visibleFrames.length/PAGE_SIZE));
     if(currentPage>totalPages)currentPage=totalPages;
     if(currentPage<1)currentPage=1;
     start=(currentPage-1)*PAGE_SIZE;
-    pageItems=frameList.slice(start,start+PAGE_SIZE);
+    pageItems=visibleFrames.slice(start,start+PAGE_SIZE);
   }
   selectorContainer.innerHTML="";
   pageItems.forEach((item,localIdx)=>{
@@ -1710,7 +1724,7 @@ function renderFramePage(){
       const bar=document.createElement('div');bar.className='frame-order-bar';bar.onclick=(ev)=>ev.stopPropagation();
       const prevB=document.createElement('button');prevB.type='button';prevB.className='frame-order-btn';prevB.innerText='◀';prevB.title='往前移';prevB.disabled=(globalIdx<=0);prevB.onclick=()=>moveFrameItem(item.id,-1);
       const num=document.createElement('span');num.className='frame-order-num';num.innerText='#'+(globalIdx+1);
-      const nextB=document.createElement('button');nextB.type='button';nextB.className='frame-order-btn';nextB.innerText='▶';nextB.title='往後移';nextB.disabled=(globalIdx>=frameList.length-1);nextB.onclick=()=>moveFrameItem(item.id,1);
+      const nextB=document.createElement('button');nextB.type='button';nextB.className='frame-order-btn';nextB.innerText='▶';nextB.title='往後移';nextB.disabled=(globalIdx>=visibleFrames.length-1);nextB.onclick=()=>moveFrameItem(item.id,1);
       bar.appendChild(prevB);bar.appendChild(num);bar.appendChild(nextB);
       btn.appendChild(bar);
     }
@@ -1719,16 +1733,16 @@ function renderFramePage(){
     selectorContainer.appendChild(btn);
   });
   if(mobile){
-    const activeIdx=Math.max(0,frameList.findIndex(f=>f.id===selectedFrameId));
-    document.getElementById('pageIndicator').innerText=`第 ${activeIdx+1} / ${Math.max(1,frameList.length)} 款`;
+    const activeIdx=Math.max(0,visibleFrames.findIndex(f=>f.id===selectedFrameId));
+    document.getElementById('pageIndicator').innerText=`第 ${activeIdx+1} / ${Math.max(1,visibleFrames.length)} 款`;
     const prevBtn=document.getElementById('prevPageBtn');
     const nextBtn=document.getElementById('nextPageBtn');
     prevBtn.innerText='◀ 上一款';
     nextBtn.innerText='下一款 ▶';
     prevBtn.disabled=activeIdx<=0;
-    nextBtn.disabled=activeIdx>=frameList.length-1;
+    nextBtn.disabled=activeIdx>=visibleFrames.length-1;
   }else{
-    const totalPages=Math.max(1,Math.ceil(frameList.length/PAGE_SIZE));
+    const totalPages=Math.max(1,Math.ceil(visibleFrames.length/PAGE_SIZE));
     document.getElementById('pageIndicator').innerText=`第 ${currentPage} / ${totalPages} 頁`;
     const prevBtn=document.getElementById('prevPageBtn');
     const nextBtn=document.getElementById('nextPageBtn');
@@ -1745,10 +1759,11 @@ function renderFramePage(){
 
 function changePage(delta){
   if(isMobileCarousel()){
-    if(!frameList.length)return;
-    const curIdx=Math.max(0,frameList.findIndex(f=>f.id===selectedFrameId));
-    const nextIdx=Math.max(0,Math.min(frameList.length-1,curIdx+delta));
-    if(nextIdx!==curIdx)selectFrameItem(frameList[nextIdx]);
+    const visibleFrames=getVisibleFrames();
+    if(!visibleFrames.length)return;
+    const curIdx=Math.max(0,visibleFrames.findIndex(f=>f.id===selectedFrameId));
+    const nextIdx=Math.max(0,Math.min(visibleFrames.length-1,curIdx+delta));
+    if(nextIdx!==curIdx)selectFrameItem(visibleFrames[nextIdx]);
     return;
   }
   currentPage+=delta;
@@ -1885,20 +1900,30 @@ function loadFrameOrder(defaultOrder){
 }
 
 function moveFrameItem(id,delta){
-  const idx=frameList.findIndex(f=>f.id===id);
-  const target=idx+delta;
-  if(idx<0||target<0||target>=frameList.length)return;
+  const visible=getVisibleFrames();
+  const vIdx=visible.findIndex(f=>f.id===id);
+  const vTarget=vIdx+delta;
+  if(vIdx<0||vTarget<0||vTarget>=visible.length)return;
+  const idx=frameList.findIndex(f=>f.id===visible[vIdx].id);
+  const target=frameList.findIndex(f=>f.id===visible[vTarget].id);
+  if(idx<0||target<0)return;
   [frameList[idx],frameList[target]]=[frameList[target],frameList[idx]];
-  if(id===selectedFrameId)currentPage=Math.floor(target/PAGE_SIZE)+1;
+  if(id===selectedFrameId)currentPage=Math.floor(vTarget/PAGE_SIZE)+1;
   saveFrameOrder();
   renderFramePage();
 }
 
-function moveFrameToIndex(fromIdx,toIdx){
-  if(fromIdx<0||toIdx<0||fromIdx>=frameList.length||toIdx>=frameList.length||fromIdx===toIdx)return;
+function moveFrameToIndex(fromVisIdx,toVisIdx){
+  const visible=getVisibleFrames();
+  if(fromVisIdx<0||toVisIdx<0||fromVisIdx>=visible.length||toVisIdx>=visible.length||fromVisIdx===toVisIdx)return;
+  const fromIdx=frameList.findIndex(f=>f.id===visible[fromVisIdx].id);
+  const targetItem=visible[toVisIdx];
+  if(fromIdx<0||!targetItem)return;
   const [moved]=frameList.splice(fromIdx,1);
-  frameList.splice(toIdx,0,moved);
-  if(moved.id===selectedFrameId)currentPage=Math.floor(toIdx/PAGE_SIZE)+1;
+  const newTargetIdx=frameList.findIndex(f=>f.id===targetItem.id);
+  const insertAt=fromVisIdx<toVisIdx?newTargetIdx+1:newTargetIdx;
+  frameList.splice(insertAt,0,moved);
+  if(moved.id===selectedFrameId)currentPage=Math.floor(toVisIdx/PAGE_SIZE)+1;
   saveFrameOrder();
   renderFramePage();
 }
@@ -1956,7 +1981,7 @@ async function idbPutCustomFrame(item){
     const db=await openCustomFrameDb();
     await new Promise((res,rej)=>{
       const tx=db.transaction(IDB_STORE_FRAMES,'readwrite');
-      tx.objectStore(IDB_STORE_FRAMES).put({id:item.id,name:item.name,url:item.url,createdAt:item.createdAt||Date.now()});
+      tx.objectStore(IDB_STORE_FRAMES).put({id:item.id,name:item.name,url:item.url,orientation:item.orientation||'',createdAt:item.createdAt||Date.now()});
       tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
     });
   }catch(_){}
@@ -2029,8 +2054,16 @@ async function syncCustomFramesFromCloud(manual=false){
     let changed=false;
     cached.forEach(c=>{
       if(c&&c.id&&c.url&&!frameList.some(f=>f.id===c.id)){
-        frameList.push({id:c.id,name:c.name||'自訂模板',url:c.url,builtInIdx:0,createdAt:c.createdAt||0});
+        const item={id:c.id,name:c.name||'自訂模板',url:c.url,orientation:c.orientation||'',builtInIdx:0,createdAt:c.createdAt||0};
+        frameList.push(item);
         changed=true;
+        if(!item.orientation){
+          detectImageOrientation(item.url).then(ori=>{
+            item.orientation=ori;
+            idbPutCustomFrame(item);
+            renderFramePage();
+          });
+        }
       }
     });
     if(changed)renderFramePage();
@@ -2045,12 +2078,20 @@ async function syncCustomFramesFromCloud(manual=false){
         if(!cf||!cf.id||!cf.url)continue;
         const existing=frameList.find(f=>f.id===cf.id);
         if(!existing){
-          const item={id:cf.id,name:cf.name||'雲端模板',url:cf.url,builtInIdx:0,createdAt:cf.createdAt||Date.now()};
+          const item={id:cf.id,name:cf.name||'雲端模板',url:cf.url,orientation:cf.orientation||'',builtInIdx:0,createdAt:cf.createdAt||Date.now()};
           frameList.push(item);
           idbPutCustomFrame(item);
           cloudChanged=true;
-        }else if(existing.url!==cf.url){
+          if(!item.orientation){
+            detectImageOrientation(item.url).then(ori=>{
+              item.orientation=ori;
+              idbPutCustomFrame(item);
+              renderFramePage();
+            });
+          }
+        }else if(existing.url!==cf.url||(cf.orientation&&existing.orientation!==cf.orientation)){
           existing.url=cf.url;
+          if(cf.orientation)existing.orientation=cf.orientation;
           idbPutCustomFrame(existing);
           cloudChanged=true;
         }
@@ -2088,9 +2129,12 @@ function handleCustomFrames(e){
     const r=new FileReader();
     r.onload=async(ev)=>{
       const localUrl=ev.target.result;
-      const item={id:"c_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),name:f.name,url:localUrl,builtInIdx:0,createdAt:Date.now()};
+      const orientation=await detectImageOrientation(localUrl);
+      const item={id:"c_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),name:f.name,url:localUrl,orientation,builtInIdx:0,createdAt:Date.now()};
       frameList.push(item);
-      currentPage=Math.ceil(frameList.length/PAGE_SIZE);
+      if(orientation!==photoOrientation)setPhotoOrientation(orientation);
+      const visible=getVisibleFrames();
+      currentPage=Math.ceil(visible.length/PAGE_SIZE);
       selectFrameItem(item);
       await idbPutCustomFrame(item);
       try{
@@ -2099,7 +2143,7 @@ function handleCustomFrames(e){
         item.url=cloudUrl;
         if(selectedFrameId===item.id)frameOverlay.src=cloudUrl;
         await idbPutCustomFrame(item);
-        const ok=await saveCustomFrameToGas({id:item.id,name:item.name,url:cloudUrl,createdAt:item.createdAt});
+        const ok=await saveCustomFrameToGas({id:item.id,name:item.name,url:cloudUrl,orientation:item.orientation,createdAt:item.createdAt});
         if(lbl)lbl.innerText=ok?`☁️ 「${item.name}」已同步至雲端（跨裝置可見）`:`⚠️ 「${item.name}」已存本機，但 GAS 尚未支援 saveFrame`;
       }catch(err){
         if(lbl)lbl.innerText=`⚠️ 「${item.name}」已存本機，雲端同步失敗`;
@@ -2143,6 +2187,11 @@ function setPhotoOrientation(mode){
   if(ob)ob.innerText=mode==='landscape'?'🖥️ 橫式 (4:3)':'📱 直式 (3:4)';
   Object.keys(bgPresetCache).forEach(k=>delete bgPresetCache[k]);
   renderBgModes();
+  const visible=getVisibleFrames();
+  if(!visible.some(f=>f.id===selectedFrameId)&&visible.length){
+    currentPage=1;
+    selectFrameItem(visible[0]);
+  }
   syncFrameDates(true);
   fitSelectGrid();
   fitBoothBox();
