@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <title>🎄 聖誕時光機</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous" defer></script>
@@ -1971,14 +1972,25 @@ function moveSelectedFramesToPosInput(){
 
 let cloudOrderSyncTimer=null,pendingCloudOrder=null;
 async function pushFrameOrderToGas(orderArr){
-  if(!GAS_URL||!Array.isArray(orderArr))return;
+  if(!GAS_URL||!Array.isArray(orderArr))return false;
   try{
-    await fetch(GAS_URL,{
+    const res=await fetch(GAS_URL,{
       method:"POST",
       headers:{"Content-Type":"text/plain;charset=utf-8"},
       body:JSON.stringify({action:"saveOrder",order:orderArr})
     });
-  }catch(_){}
+    const data=await res.json();
+    if(!data||!data.ok){
+      const lbl=document.getElementById('selectedLabel');
+      if(lbl)lbl.innerText='⚠️ 本機順序已儲存，但 GAS 後端尚未支援 saveOrder';
+      return false;
+    }
+    return true;
+  }catch(_){
+    const lbl=document.getElementById('selectedLabel');
+    if(lbl)lbl.innerText='⚠️ 本機順序已儲存，雲端順序同步失敗';
+    return false;
+  }
 }
 function flushCloudOrderSync(){
   if(cloudOrderSyncTimer){clearTimeout(cloudOrderSyncTimer);cloudOrderSyncTimer=null;}
@@ -2410,17 +2422,31 @@ async function syncCustomFramesFromCloud(manual=false){
           cloudChanged=true;
         }
       }
-      if(Array.isArray(data.order)&&data.order.length){
+      const prevFirstId=frameList[0]?frameList[0].id:'';
+      const hasCloudOrder=Array.isArray(data.order)&&data.order.length>0;
+      if(hasCloudOrder){
         try{localStorage.setItem(FRAME_FULL_ORDER_STORAGE_KEY,JSON.stringify(data.order));}catch(_){}
         if(applySavedFullOrder())cloudChanged=true;
       }
       if(cloudChanged){
         applySavedFullOrder();
-        if(!frameList.some(f=>f.id===selectedFrameId)&&frameList.length)selectFrameItem(frameList[0]);
-        else renderFramePage();
-        if(lbl&&manual)lbl.innerText=`☁️ 已同步 ${data.frames.length} 款雲端模板與順序！`;
+        const visible=getVisibleFrames();
+        if(!frameList.some(f=>f.id===selectedFrameId)&&frameList.length){
+          selectFrameItem(visible[0]||frameList[0]);
+        }else if(visible.length&&!reorderMode&&prevFirstId&&selectedFrameId===prevFirstId&&visible[0].id!==selectedFrameId){
+          selectFrameItem(visible[0]);
+        }else{
+          renderFramePage();
+        }
+        if(lbl&&manual){
+          lbl.innerText=hasCloudOrder
+            ?`☁️ 已同步 ${data.frames.length} 款雲端模板與順序！`
+            :`⚠️ 已同步 ${data.frames.length} 款雲端模板，但 GAS 未回傳順序（不同電腦會復原）`;
+        }
       }else if(lbl&&manual){
-        lbl.innerText=`✅ 雲端模板與順序已是最新（共 ${data.frames.length} 款）`;
+        lbl.innerText=hasCloudOrder
+          ?`✅ 雲端模板與順序已是最新（共 ${data.frames.length} 款）`
+          :`⚠️ 雲端模板已同步（共 ${data.frames.length} 款），但 GAS 尚未回傳順序`;
       }
     }else if(lbl&&manual){
       lbl.innerText='⚠️ GAS 後端尚未開啟 listFrames 同步功能';
