@@ -343,12 +343,12 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
         <div class="beauty-presets" id="beautyPresets"></div>
         <div class="beauty-sliders">
           <div class="beauty-slider-row">
-            <div class="beauty-slider-label"><span>磨皮程度</span><span class="val" id="valRetouch">0.50</span></div>
-            <input type="range" id="sliderRetouch" min="0" max="1" step="0.05" value="0.50" oninput="onBeautySliderChange()">
+            <div class="beauty-slider-label"><span>磨皮程度</span><span class="val" id="valRetouch">0.20</span></div>
+            <input type="range" id="sliderRetouch" min="0" max="1" step="0.05" value="0.20" oninput="onBeautySliderChange()">
           </div>
           <div class="beauty-slider-row">
-            <div class="beauty-slider-label"><span>美白程度</span><span class="val" id="valWhiten">0.80</span></div>
-            <input type="range" id="sliderWhiten" min="0" max="1" step="0.05" value="0.80" oninput="onBeautySliderChange()">
+            <div class="beauty-slider-label"><span>美白程度</span><span class="val" id="valWhiten">0.20</span></div>
+            <input type="range" id="sliderWhiten" min="0" max="1" step="0.05" value="0.20" oninput="onBeautySliderChange()">
           </div>
           <div class="beauty-slider-row">
             <div class="beauty-slider-label"><span>紅潤氣色</span><span class="val" id="valRosy">0.15</span></div>
@@ -3017,14 +3017,14 @@ function startCountdown(){
 /* ===== 皮膚美化引擎（參考 LiYing --skin-retouch 效果：磨皮 0.7 / 美白 0.8） ===== */
 const BEAUTY_PRESETS=[
   {id:"off",name:"原圖關閉",retouch:0.00,whiten:0.00,rosy:0.00,clarity:0.00},
-  {id:"liying",name:"LiYing 經典",retouch:0.50,whiten:0.80,rosy:0.15,clarity:0.25},
+  {id:"liying",name:"LiYing 經典",retouch:0.20,whiten:0.20,rosy:0.15,clarity:0.25},
   {id:"natural",name:"自然清透",retouch:0.35,whiten:0.30,rosy:0.10,clarity:0.20},
   {id:"korean",name:"韓系水光",retouch:0.65,whiten:0.75,rosy:0.25,clarity:0.20},
   {id:"japanese",name:"日系柔焦",retouch:0.85,whiten:0.60,rosy:0.20,clarity:0.10},
   {id:"men",name:"男生清爽",retouch:0.40,whiten:0.20,rosy:0.05,clarity:0.35}
 ];
 let activePresetId="liying";
-let beautyParams={retouch:0.50,whiten:0.80,rosy:0.15,clarity:0.25};
+let beautyParams={retouch:0.20,whiten:0.20,rosy:0.15,clarity:0.25};
 let splitCompareEnabled=false;
 let splitRatio=0.5;
 let previewRafId=null,lastPreviewTime=0;
