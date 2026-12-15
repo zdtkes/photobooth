@@ -195,11 +195,11 @@ body.booth-active .controls button{padding:8px 12px;font-size:12.5px}
   body.booth-active .bottom-panel{width:300px}
 }
 /* 美肌預設與微調面板 & 變身秀面板 & 虛擬背景面板 */
-#beautyPanel,#arPanel,#bgPanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.92);border:1px solid rgba(255,217,61,.35);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45);flex-shrink:0}
+#beautyPanel,#arPanel,#bgPanel,#customTimePanel{display:none;width:100%;max-width:480px;margin:4px auto 6px;padding:10px 12px;background:rgba(22,16,44,.92);border:1px solid rgba(255,217,61,.35);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.45);flex-shrink:0}
 @media(orientation:portrait){
-  #beautyPanel,#arPanel,#bgPanel{max-height:36vh;max-height:36dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #beautyPanel,#arPanel,#bgPanel,#customTimePanel{max-height:36vh;max-height:36dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 }
-#beautyPanel.open,#arPanel.open,#bgPanel.open{display:block}
+#beautyPanel.open,#arPanel.open,#bgPanel.open,#customTimePanel.open{display:block}
 .bg-modes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;max-height:150px;overflow-y:auto;padding-right:2px}
 .bg-modes-grid::-webkit-scrollbar{width:4px}
 .bg-modes-grid::-webkit-scrollbar-thumb{background:rgba(255,217,61,.35);border-radius:999px}
@@ -240,6 +240,20 @@ body.booth-active .controls button{padding:8px 12px;font-size:12.5px}
 .orient-btn{padding:5px 12px;font-size:12px;font-weight:bold;border-radius:999px;background:transparent;color:#ffeaa7;border:none;box-shadow:none}
 .orient-btn.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638}
 body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-ratio:4/3}
+.custom-time-bar{display:none;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:4px 10px;margin-bottom:4px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,217,61,.35);flex-shrink:0}
+.custom-time-bar.visible{display:inline-flex}
+.custom-time-bar select{padding:4px 8px;border-radius:999px;border:1px solid rgba(255,217,61,.45);background:#1b1638;color:#ffeaa7;font-size:11.5px;font-weight:bold;outline:none;cursor:pointer}
+.custom-time-toggle{padding:5px 12px;font-size:12px;font-weight:bold;border-radius:999px;background:rgba(255,255,255,.12);color:#eee;border:1px solid rgba(255,255,255,.25);box-shadow:none}
+.custom-time-toggle.active{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;border-color:#ffd93d}
+#customTimeOverlay{position:absolute;z-index:3;pointer-events:none;display:none;font-family:"PingFang TC","Microsoft JhengHei",monospace,sans-serif;font-weight:900;letter-spacing:.5px;white-space:nowrap;font-size:clamp(11px,2.2vw,16px);line-height:1.2}
+#customTimeOverlay.pos-br{right:4%;bottom:3.5%}
+#customTimeOverlay.pos-bl{left:4%;bottom:3.5%}
+#customTimeOverlay.pos-bc{left:50%;bottom:3.5%;transform:translateX(-50%)}
+#customTimeOverlay.pos-tr{right:4%;top:3.5%}
+#customTimeOverlay.pos-tl{left:4%;top:3.5%}
+#customTimeOverlay.style-pill{background:rgba(15,12,30,.72);color:#fff;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,217,61,.65);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#customTimeOverlay.style-gold{color:#ffd93d;text-shadow:0 2px 6px rgba(0,0,0,.95),0 0 2px #000}
+#customTimeOverlay.style-white{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.95),0 0 2px #000}
 </style>
 </head>
 <body>
@@ -254,6 +268,27 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
   <div class="orient-toggle" id="orientToggle">
     <button type="button" class="orient-btn active" data-orient="portrait" onclick="setPhotoOrientation('portrait')">📱 直式 (3:4)</button>
     <button type="button" class="orient-btn" data-orient="landscape" onclick="setPhotoOrientation('landscape')">🖥️ 橫式 (4:3)</button>
+  </div>
+  <div id="customTimeBar" class="custom-time-bar">
+    <button type="button" id="selectCustomTimeToggle" class="custom-time-toggle" onclick="toggleCustomTimeEnabled()">🕒 即時時間：關</button>
+    <select id="selectCustomTimeFmt" onchange="setCustomTimeOption('format',this.value)" title="時間格式">
+      <option value="datetime">日期＋時間</option>
+      <option value="datetimesec">日期＋時分秒</option>
+      <option value="date">僅日期</option>
+      <option value="time">僅時間</option>
+    </select>
+    <select id="selectCustomTimePos" onchange="setCustomTimeOption('pos',this.value)" title="顯示位置">
+      <option value="br">右下角</option>
+      <option value="bl">左下角</option>
+      <option value="bc">正下方</option>
+      <option value="tr">右上角</option>
+      <option value="tl">左上角</option>
+    </select>
+    <select id="selectCustomTimeStyle" onchange="setCustomTimeOption('style',this.value)" title="文字樣式">
+      <option value="pill">黑底白字膠囊</option>
+      <option value="gold">金色描邊</option>
+      <option value="white">白色描邊</option>
+    </select>
   </div>
   <input type="file" id="customFrameInput" accept="image/png,image/webp" multiple style="display:none" onchange="handleCustomFrames(event)">
   <div class="frame-grid" id="frameSelector"></div>
@@ -281,6 +316,7 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
         <video id="video" autoplay playsinline muted></video>
         <canvas id="previewCanvas"></canvas>
         <img id="frameOverlay" src="" crossorigin="anonymous">
+        <div id="customTimeOverlay"></div>
         <img id="resultImage" src="">
         <div id="splitCompareOverlay">
           <div class="split-line" id="splitLine" style="left:50%"><div class="split-handle">⇄</div></div>
@@ -359,6 +395,34 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
           <button class="beauty-mini-btn" onclick="toggleBgPanel(false)">收合 ▾</button>
         </div>
       </div>
+      <div id="customTimePanel">
+        <div class="beauty-panel-head">
+          <span>🕒 自訂模板・即時時間浮水印</span>
+          <span id="customTimePreviewTag" style="color:#ffeaa7;font-weight:normal">已關閉</span>
+        </div>
+        <div class="beauty-presets" style="margin-bottom:6px">
+          <button type="button" class="beauty-preset-btn" data-ct-fmt="datetime" onclick="setCustomTimeOption('format','datetime')">日期＋時間</button>
+          <button type="button" class="beauty-preset-btn" data-ct-fmt="datetimesec" onclick="setCustomTimeOption('format','datetimesec')">含秒數</button>
+          <button type="button" class="beauty-preset-btn" data-ct-fmt="date" onclick="setCustomTimeOption('format','date')">僅日期</button>
+          <button type="button" class="beauty-preset-btn" data-ct-fmt="time" onclick="setCustomTimeOption('format','time')">僅時間</button>
+        </div>
+        <div class="beauty-presets" style="margin-bottom:6px">
+          <button type="button" class="beauty-preset-btn" data-ct-pos="br" onclick="setCustomTimeOption('pos','br')">↘ 右下</button>
+          <button type="button" class="beauty-preset-btn" data-ct-pos="bl" onclick="setCustomTimeOption('pos','bl')">↙ 左下</button>
+          <button type="button" class="beauty-preset-btn" data-ct-pos="bc" onclick="setCustomTimeOption('pos','bc')">↓ 正下</button>
+          <button type="button" class="beauty-preset-btn" data-ct-pos="tr" onclick="setCustomTimeOption('pos','tr')">↗ 右上</button>
+          <button type="button" class="beauty-preset-btn" data-ct-pos="tl" onclick="setCustomTimeOption('pos','tl')">↖ 左上</button>
+        </div>
+        <div class="beauty-presets" style="margin-bottom:8px">
+          <button type="button" class="beauty-preset-btn" data-ct-style="pill" onclick="setCustomTimeOption('style','pill')">🖤 黑底膠囊</button>
+          <button type="button" class="beauty-preset-btn" data-ct-style="gold" onclick="setCustomTimeOption('style','gold')">✨ 金字描邊</button>
+          <button type="button" class="beauty-preset-btn" data-ct-style="white" onclick="setCustomTimeOption('style','white')">🤍 白字描邊</button>
+        </div>
+        <div class="beauty-panel-actions">
+          <button type="button" id="panelCustomTimeToggle" class="beauty-mini-btn" onclick="toggleCustomTimeEnabled()">🕒 切換開／關</button>
+          <button type="button" class="beauty-mini-btn" onclick="toggleCustomTimePanel(false)">收合 ▾</button>
+        </div>
+      </div>
       <div id="timerGroup" class="timer-group">
         <span class="timer-label">⏱️ 延時</span>
         <button type="button" class="timer-btn active" data-delay="3" onclick="setPhotoDelay(3)">3秒</button>
@@ -370,6 +434,7 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
         <button id="beautyBtn" onclick="toggleBeautyPanel()">✨ 美肌：LiYing 經典</button>
         <button id="arBtn" onclick="toggleArPanel()">🎭 變身秀：關</button>
         <button id="bgBtn" onclick="toggleBgPanel()">🏞️ 虛擬背景：關</button>
+        <button id="customTimeBtn" onclick="toggleCustomTimePanel()" style="display:none">🕒 即時時間：關</button>
         <button id="orientBoothBtn" class="secondary" onclick="togglePhotoOrientation()">📱 直式 (3:4)</button>
         <button id="phoneCamBtn" class="secondary" onclick="openPhoneCamModal()">📹 手機當鏡頭</button>
         <button id="mirrorToggleBtn" class="secondary" onclick="toggleVideoMirror()" style="display:none">🪞 鏡像：關</button>
@@ -1727,11 +1792,179 @@ function detectImageOrientation(url){
   });
 }
 
+const CUSTOM_TIME_STORAGE_KEY='photobooth_custom_time_v1';
+let customTimeTimer=null;
+function loadCustomTimeMap(){
+  try{
+    const raw=localStorage.getItem(CUSTOM_TIME_STORAGE_KEY);
+    const obj=raw?JSON.parse(raw):{};
+    return (obj&&typeof obj==='object'&&!Array.isArray(obj))?obj:{};
+  }catch(_){return {};}
+}
+function getCustomTimeConfig(frameId){
+  const def={enabled:false,format:'datetime',pos:'br',style:'pill'};
+  if(!frameId)return def;
+  const map=loadCustomTimeMap();
+  const saved=map[frameId];
+  return saved?Object.assign({},def,saved):def;
+}
+function saveCustomTimeConfig(frameId,patch){
+  if(!frameId)return;
+  try{
+    const map=loadCustomTimeMap();
+    map[frameId]=Object.assign(getCustomTimeConfig(frameId),patch);
+    localStorage.setItem(CUSTOM_TIME_STORAGE_KEY,JSON.stringify(map));
+  }catch(_){}
+}
+function formatRealtimeTimestamp(fmt){
+  const n=new Date(),p=v=>String(v).padStart(2,'0');
+  const d=`${n.getFullYear()}/${p(n.getMonth()+1)}/${p(n.getDate())}`;
+  const hm=`${p(n.getHours())}:${p(n.getMinutes())}`;
+  const hms=`${hm}:${p(n.getSeconds())}`;
+  if(fmt==='datetimesec')return `${d} ${hms}`;
+  if(fmt==='date')return d;
+  if(fmt==='time')return hms;
+  return `${d} ${hm}`;
+}
+function syncCustomTimeUI(){
+  const item=frameList.find(f=>f.id===selectedFrameId);
+  const isCustom=!!(item&&!item.builtInIdx);
+  const cfg=getCustomTimeConfig(selectedFrameId);
+
+  const bar=document.getElementById('customTimeBar');
+  if(bar){
+    bar.classList.toggle('visible',isCustom);
+    const tog=document.getElementById('selectCustomTimeToggle');
+    if(tog){
+      tog.classList.toggle('active',cfg.enabled);
+      tog.innerText=cfg.enabled?'🕒 即時時間：開':'🕒 即時時間：關';
+    }
+    const fmtSel=document.getElementById('selectCustomTimeFmt');
+    const posSel=document.getElementById('selectCustomTimePos');
+    const stySel=document.getElementById('selectCustomTimeStyle');
+    if(fmtSel){fmtSel.value=cfg.format;fmtSel.style.display=cfg.enabled?'inline-block':'none';}
+    if(posSel){posSel.value=cfg.pos;posSel.style.display=cfg.enabled?'inline-block':'none';}
+    if(stySel){stySel.value=cfg.style;stySel.style.display=cfg.enabled?'inline-block':'none';}
+  }
+
+  const btn=document.getElementById('customTimeBtn');
+  if(btn){
+    const showingResult=resultImage&&resultImage.style.display==='block';
+    btn.style.display=(isCustom&&!showingResult)?'inline-block':'none';
+    btn.innerText=cfg.enabled?'🕒 即時時間：開':'🕒 即時時間：關';
+  }
+  if(!isCustom){
+    const cp=document.getElementById('customTimePanel');
+    if(cp)cp.classList.remove('open');
+  }
+
+  const tag=document.getElementById('customTimePreviewTag');
+  if(tag)tag.innerText=cfg.enabled?formatRealtimeTimestamp(cfg.format):'已關閉';
+  const pTog=document.getElementById('panelCustomTimeToggle');
+  if(pTog)pTog.innerText=cfg.enabled?'🕒 即時時間：開（點此關閉）':'🕒 即時時間：關（點此開啟）';
+  document.querySelectorAll('#customTimePanel [data-ct-fmt]').forEach(b=>b.classList.toggle('active',b.dataset.ctFmt===cfg.format));
+  document.querySelectorAll('#customTimePanel [data-ct-pos]').forEach(b=>b.classList.toggle('active',b.dataset.ctPos===cfg.pos));
+  document.querySelectorAll('#customTimePanel [data-ct-style]').forEach(b=>b.classList.toggle('active',b.dataset.ctStyle===cfg.style));
+
+  const ov=document.getElementById('customTimeOverlay');
+  if(ov){
+    const showingResult=resultImage&&resultImage.style.display==='block';
+    if(isCustom&&cfg.enabled&&!showingResult){
+      ov.className=`pos-${cfg.pos} style-${cfg.style}`;
+      ov.innerText=formatRealtimeTimestamp(cfg.format);
+      ov.style.display='block';
+    }else{
+      ov.style.display='none';
+    }
+  }
+}
+function toggleCustomTimeEnabled(){
+  const item=frameList.find(f=>f.id===selectedFrameId);
+  if(!item||item.builtInIdx)return;
+  const cfg=getCustomTimeConfig(item.id);
+  saveCustomTimeConfig(item.id,{enabled:!cfg.enabled});
+  syncCustomTimeUI();
+}
+function setCustomTimeOption(key,val){
+  const item=frameList.find(f=>f.id===selectedFrameId);
+  if(!item||item.builtInIdx)return;
+  saveCustomTimeConfig(item.id,{[key]:val,enabled:true});
+  syncCustomTimeUI();
+}
+function toggleCustomTimePanel(forceState){
+  const panel=document.getElementById('customTimePanel');
+  if(!panel)return;
+  const next=typeof forceState==='boolean'?forceState:!panel.classList.contains('open');
+  if(next){
+    const bp=document.getElementById('beautyPanel');if(bp)bp.classList.remove('open');
+    const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');
+    const bgp=document.getElementById('bgPanel');if(bgp)bgp.classList.remove('open');
+  }
+  panel.classList.toggle('open',next);
+  if(next){const bpWrap=document.querySelector('.bottom-panel');if(bpWrap)bpWrap.scrollTop=0;}
+  requestAnimationFrame(fitBoothBox);
+}
+function drawCustomTimestampOnCanvas(ctx,w,h,cfg){
+  if(!cfg||!cfg.enabled)return;
+  const text=formatRealtimeTimestamp(cfg.format);
+  const fontSize=Math.max(18,Math.round(Math.min(w,h)*0.036));
+  const mx=Math.round(w*0.04);
+  const my=Math.round(h*0.035);
+  ctx.save();
+  ctx.font=`900 ${fontSize}px "PingFang TC","Microsoft JhengHei",monospace,sans-serif`;
+  ctx.textBaseline='middle';
+  const metrics=ctx.measureText(text);
+  const textW=metrics.width;
+  const padX=cfg.style==='pill'?Math.round(fontSize*0.65):0;
+  const boxH=cfg.style==='pill'?Math.round(fontSize*1.65):fontSize;
+  const boxW=textW+padX*2;
+
+  let bx=w-mx-boxW,by=h-my-boxH;
+  if(cfg.pos==='bl'){bx=mx;by=h-my-boxH;}
+  else if(cfg.pos==='bc'){bx=(w-boxW)/2;by=h-my-boxH;}
+  else if(cfg.pos==='tr'){bx=w-mx-boxW;by=my;}
+  else if(cfg.pos==='tl'){bx=mx;by=my;}
+
+  if(cfg.style==='pill'){
+    const r=boxH/2;
+    ctx.beginPath();
+    ctx.roundRect(bx,by,boxW,boxH,r);
+    ctx.fillStyle='rgba(15,12,30,0.72)';
+    ctx.fill();
+    ctx.lineWidth=Math.max(1.5,fontSize*0.06);
+    ctx.strokeStyle='rgba(255,217,61,0.65)';
+    ctx.stroke();
+    ctx.fillStyle='#ffffff';
+    ctx.textAlign='center';
+    ctx.fillText(text,bx+boxW/2,by+boxH/2);
+  }else{
+    ctx.textAlign='center';
+    ctx.lineJoin='round';
+    ctx.lineWidth=Math.max(3,fontSize*0.18);
+    ctx.strokeStyle='rgba(0,0,0,0.92)';
+    ctx.strokeText(text,bx+boxW/2,by+boxH/2);
+    ctx.fillStyle=cfg.style==='gold'?'#ffd93d':'#ffffff';
+    ctx.fillText(text,bx+boxW/2,by+boxH/2);
+  }
+  ctx.restore();
+}
+setInterval(()=>{
+  const item=frameList.find(f=>f.id===selectedFrameId);
+  if(item&&!item.builtInIdx&&getCustomTimeConfig(item.id).enabled){
+    const ov=document.getElementById('customTimeOverlay');
+    const tag=document.getElementById('customTimePreviewTag');
+    const txt=formatRealtimeTimestamp(getCustomTimeConfig(item.id).format);
+    if(ov&&ov.style.display==='block')ov.innerText=txt;
+    if(tag)tag.innerText=txt;
+  }
+},1000);
+
 function selectFrameItem(item){
   selectedFrameId=item.id;
   activeBuiltInIndex=item.builtInIdx||0;
   frameOverlay.src=getFrameFullUrl(item);
   document.getElementById('selectedLabel').innerText="目前選擇："+item.name;
+  syncCustomTimeUI();
   renderFramePage();
   requestAnimationFrame(()=>scrollSelectedCardIntoView(true));
 }
@@ -2633,6 +2866,7 @@ function backToSelect(){
   toggleBeautyPanel(false);
   toggleArPanel(false);
   toggleBgPanel(false);
+  toggleCustomTimePanel(false);
   resetBooth();
   releaseHostWakeLock();
   document.body.classList.remove('booth-active');
@@ -2878,6 +3112,7 @@ function toggleBeautyPanel(forceState){
   if(next){
     const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');
     const bgp=document.getElementById('bgPanel');if(bgp)bgp.classList.remove('open');
+    const ctp=document.getElementById('customTimePanel');if(ctp)ctp.classList.remove('open');
   }
   panel.classList.toggle('open',next);
   if(next){const bpWrap=document.querySelector('.bottom-panel');if(bpWrap)bpWrap.scrollTop=0;}
@@ -3135,6 +3370,8 @@ function toggleArPanel(forceState){
     if(bp)bp.classList.remove('open');
     const bgp=document.getElementById('bgPanel');
     if(bgp)bgp.classList.remove('open');
+    const ctp=document.getElementById('customTimePanel');
+    if(ctp)ctp.classList.remove('open');
     if(arMode==="off")setArMode("party");
   }
   panel.classList.toggle('open',next);
@@ -3722,6 +3959,7 @@ function toggleBgPanel(forceState){
   if(next){
     const bp=document.getElementById('beautyPanel');if(bp)bp.classList.remove('open');
     const ap=document.getElementById('arPanel');if(ap)ap.classList.remove('open');
+    const ctp=document.getElementById('customTimePanel');if(ctp)ctp.classList.remove('open');
     if(!segInitStarted)initSelfieSegmentation();
   }
   panel.classList.toggle('open',next);
@@ -3998,8 +4236,13 @@ async function takePhoto(){
   }else{
     ctx.drawImage(frameOverlay,0,0,w,h);
   }
+  if(selectedItem&&!selectedItem.builtInIdx){
+    drawCustomTimestampOnCanvas(ctx,w,h,getCustomTimeConfig(selectedItem.id));
+  }
   const d=canvas.toDataURL('image/jpeg',0.94);resultImage.src=d;resultImage.style.display='block';
-  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('orientBoothBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('phoneCamBtn').style.display='none';document.getElementById('mirrorToggleBtn').style.display='none';document.getElementById('switchLocalCamBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
+  syncCustomTimeUI();
+  toggleCustomTimePanel(false);
+  document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('customTimeBtn').style.display='none';document.getElementById('orientBoothBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('phoneCamBtn').style.display='none';document.getElementById('mirrorToggleBtn').style.display='none';document.getElementById('switchLocalCamBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
   publishHostAck({status:'done'});
   requestAnimationFrame(fitBoothBox);
   uploadToCloud(d);
@@ -4088,6 +4331,7 @@ function resetBooth(){
   if(video.srcObject)startPreviewLoop();
   syncBeautyUI();
   syncBgUI();
+  syncCustomTimeUI();
   statusText.innerText=video.srcObject?(isUsingPhoneCam?"🟢 已連接手機高畫質鏡頭！準備好就按下拍照！":"✨ 準備好就按下拍照！"):"請選擇鏡頭來源以開始拍照";
   publishHostAck({status:'ready'});
   requestAnimationFrame(fitBoothBox);
