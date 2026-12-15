@@ -105,7 +105,32 @@ button:active{transform:scale(.97)}
 button:disabled{background:#666;color:#ccc;box-shadow:none}
 button.primary-pink{background:linear-gradient(135deg,#ff7aa8,#f06292);color:#fff;box-shadow:0 4px 14px rgba(240,98,146,.38)}
 button.secondary{background:linear-gradient(135deg,#5d9cec,#3b7dd8);color:#fff;box-shadow:0 4px 12px rgba(93,156,236,.35)}
-#qrModal,#deleteFrameModal,#remoteModal,#phoneCamModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#qrModal,#deleteFrameModal,#remoteModal,#phoneCamModal,#reorderModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.reorder-modal-box{width:100%;max-width:880px;max-height:92vh;max-height:92dvh;background:#1e173d;color:#fff;border-radius:20px;border:1.5px solid rgba(255,217,61,.55);box-shadow:0 16px 40px rgba(0,0,0,.65);display:flex;flex-direction:column;overflow:hidden;padding:14px}
+.reorder-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,217,61,.2);flex-shrink:0}
+.reorder-modal-head h2{margin:0;font-size:clamp(15px,2.4vw,19px);color:#ffd93d}
+.reorder-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);flex-shrink:0}
+.reorder-toolbar span.sel-badge{font-size:12px;font-weight:bold;color:#7dd3fc;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.45);padding:4px 10px;border-radius:999px}
+.reorder-toolbar button{padding:6px 11px;font-size:12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.26);box-shadow:none}
+.reorder-toolbar button:hover:not(:disabled){background:#38bdf8;color:#0f172a;border-color:#38bdf8}
+.reorder-toolbar button.gold{background:linear-gradient(135deg,#ffd93d,#f39c12);color:#1b1638;border-color:#ffd93d}
+.reorder-toolbar button:disabled{opacity:.38;cursor:not-allowed}
+.reorder-pos-jump{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#ffeaa7;background:rgba(255,255,255,.07);padding:2px 6px 2px 10px;border-radius:999px;border:1px solid rgba(255,217,61,.3)}
+.reorder-pos-jump input{width:46px;padding:3px 4px;border-radius:8px;border:1px solid rgba(255,217,61,.5);background:#120d26;color:#ffd93d;font-size:12px;font-weight:bold;text-align:center;outline:none}
+.reorder-grid{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;padding:10px 4px 4px;align-content:start}
+@media(min-width:640px){.reorder-grid{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:12px}}
+.reorder-grid::-webkit-scrollbar{width:6px}
+.reorder-grid::-webkit-scrollbar-thumb{background:rgba(255,217,61,.35);border-radius:999px}
+.reorder-card{position:relative;border:2px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.06);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s,border-color .12s,box-shadow .12s}
+.reorder-card:hover{transform:translateY(-2px);border-color:rgba(255,217,61,.55)}
+.reorder-card.selected{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.65);background:rgba(56,189,248,.18)}
+.reorder-card.drag-over{border-color:#ffd93d;box-shadow:0 0 16px rgba(255,217,61,.75)}
+.reorder-card img{width:100%;aspect-ratio:3/4;object-fit:contain;display:block;background:rgba(0,0,0,.22);pointer-events:none}
+body.landscape-mode .reorder-card img{aspect-ratio:4/3}
+.reorder-card .rc-num{position:absolute;top:5px;left:5px;background:rgba(22,16,44,.86);color:#ffd93d;font-size:11px;font-weight:900;font-family:monospace;padding:2px 6px;border-radius:999px;border:1px solid rgba(255,217,61,.45)}
+.reorder-card .rc-check{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:rgba(22,16,44,.75);border:1.5px solid rgba(255,255,255,.5);color:transparent;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.reorder-card.selected .rc-check{background:#38bdf8;border-color:#fff;color:#0f172a}
+.reorder-card .rc-name{font-size:11px;font-weight:bold;text-align:center;padding:5px 4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qr-box,.remote-box,.delete-box{max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #phoneCamScreen{display:none;justify-content:space-between;gap:10px;padding:8px 14px 12px;text-align:center}
 .phone-preview-wrap{position:relative;flex:1;width:100%;max-width:340px;min-height:0;aspect-ratio:3/4;max-height:54dvh;margin:0 auto;background:#000;border-radius:16px;overflow:hidden;border:2px solid rgba(255,217,61,.65);box-shadow:0 10px 28px rgba(0,0,0,.55)}
@@ -238,16 +263,7 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
     <button class="upload-inline-btn" onclick="document.getElementById('customFrameInput').click()">＋ 上傳外框</button>
     <button class="download-inline-btn" onclick="downloadSelectedFrame()">⬇ 下載此模板</button>
     <button id="reorderModeBtn" class="reorder-inline-btn" onclick="toggleReorderMode()">⇅ 調整順序</button>
-    <button id="resetOrderBtn" class="reorder-inline-btn" onclick="resetFrameOrder()" style="display:none">↺ 預設順序</button>
     <button id="syncFramesBtn" class="download-inline-btn" onclick="syncCustomFramesFromCloud(true)">☁️ 同步模板</button>
-  </div>
-  <div id="reorderBatchBar" class="reorder-batch-bar">
-    <span id="reorderSelCount">點擊相框可多選一起移動（已選 0 款）</span>
-    <button type="button" id="batchTopBtn" onclick="moveSelectedFramesToEdge('start')" disabled>⇤ 最前</button>
-    <button type="button" id="batchPrevBtn" onclick="moveSelectedFrames(-1)" disabled>◀ 前移</button>
-    <button type="button" id="batchNextBtn" onclick="moveSelectedFrames(1)" disabled>後移 ▶</button>
-    <button type="button" id="batchEndBtn" onclick="moveSelectedFramesToEdge('end')" disabled>⇥ 最後</button>
-    <button type="button" id="batchClearBtn" onclick="clearReorderSelection()" disabled>✕ 取消選取</button>
   </div>
   <div class="select-footer">
     <div id="selectedLabel">目前選擇：榮譽證書・藍金</div>
@@ -387,6 +403,31 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
   </div>
 </div>
 <canvas id="canvas" style="display:none"></canvas>
+<div id="reorderModal" onclick="if(event.target===this)closeReorderModal()">
+  <div class="reorder-modal-box">
+    <div class="reorder-modal-head">
+      <h2>⇅ 調整模板順序（點擊可多選，拖曳或按按鈕一次移動）</h2>
+      <button type="button" onclick="closeReorderModal()" style="padding:7px 16px;font-size:13px">✓ 完成</button>
+    </div>
+    <div class="reorder-toolbar">
+      <span id="reorderSelCount" class="sel-badge">已選 0 款</span>
+      <button type="button" onclick="selectAllCustomInReorder()">✨ 全選自訂</button>
+      <button type="button" id="batchClearBtn" onclick="clearReorderSelection()" disabled>✕ 取消選取</button>
+      <button type="button" id="batchTopBtn" class="gold" onclick="moveSelectedFramesToEdge('start')" disabled>⇤ 移到最前</button>
+      <button type="button" id="batchPrevBtn" onclick="moveSelectedFrames(-1)" disabled>◀ 前移</button>
+      <button type="button" id="batchNextBtn" onclick="moveSelectedFrames(1)" disabled>後移 ▶</button>
+      <button type="button" id="batchEndBtn" class="gold" onclick="moveSelectedFramesToEdge('end')" disabled>⇥ 移到最後</button>
+      <div class="reorder-pos-jump">
+        <span>移到第</span>
+        <input type="number" id="reorderTargetPos" min="1" value="1" onkeydown="if(event.key==='Enter')moveSelectedFramesToPosInput()">
+        <span>位</span>
+        <button type="button" id="batchPosBtn" onclick="moveSelectedFramesToPosInput()" disabled>移動</button>
+      </div>
+      <button type="button" onclick="resetFrameOrder()" style="margin-left:auto">↺ 預設順序</button>
+    </div>
+    <div id="reorderGrid" class="reorder-grid"></div>
+  </div>
+</div>
 <div id="deleteFrameModal" onclick="if(event.target===this)closeDeleteModal()">
   <div class="delete-box">
     <h2 id="deleteModalTitle" style="margin:0 0 8px;font-size:19px;color:#ff7aa8">🗑️ 確認刪除模板</h2>
@@ -1806,41 +1847,125 @@ function downloadSelectedFrame(){
   downloadFrameItem(item);
 }
 
+function renderReorderGrid(){
+  const grid=document.getElementById('reorderGrid');
+  if(!grid)return;
+  const visible=getVisibleFrames();
+  grid.innerHTML='';
+  visible.forEach((item,idx)=>{
+    const card=document.createElement('div');
+    const isSel=reorderSelectedIds.has(item.id);
+    card.className='reorder-card'+(isSel?' selected':'');
+    card.draggable=true;
+    card.title=item.name;
+    card.ondragstart=(ev)=>{draggedFrameIdx=idx;ev.dataTransfer.effectAllowed='move';};
+    card.ondragover=(ev)=>{ev.preventDefault();card.classList.add('drag-over');};
+    card.ondragleave=()=>card.classList.remove('drag-over');
+    card.ondrop=(ev)=>{
+      ev.preventDefault();
+      card.classList.remove('drag-over');
+      if(draggedFrameIdx>=0&&draggedFrameIdx!==idx){
+        const draggedItem=visible[draggedFrameIdx];
+        if(draggedItem&&reorderSelectedIds.has(draggedItem.id)&&reorderSelectedIds.size>1){
+          if(!reorderSelectedIds.has(item.id)){
+            moveSelectedFramesToVisibleAnchor(item,draggedFrameIdx<idx);
+          }
+        }else{
+          moveFrameToIndex(draggedFrameIdx,idx);
+        }
+      }
+      draggedFrameIdx=-1;
+    };
+    card.ondragend=()=>{draggedFrameIdx=-1;card.classList.remove('drag-over');};
+    card.onclick=()=>toggleReorderSelect(item.id);
+
+    const img=document.createElement('img');
+    img.src=getFrameThumbUrl(item);
+    card.appendChild(img);
+
+    const num=document.createElement('span');
+    num.className='rc-num';
+    num.innerText='#'+(idx+1);
+    card.appendChild(num);
+
+    const chk=document.createElement('span');
+    chk.className='rc-check';
+    chk.innerText='✓';
+    card.appendChild(chk);
+
+    const lbl=document.createElement('div');
+    lbl.className='rc-name';
+    lbl.innerText=item.name;
+    card.appendChild(lbl);
+
+    grid.appendChild(card);
+  });
+  const posInput=document.getElementById('reorderTargetPos');
+  if(posInput)posInput.max=Math.max(1,visible.length);
+  syncReorderBatchBar(visible);
+}
+
 function toggleReorderSelect(id){
   if(reorderSelectedIds.has(id))reorderSelectedIds.delete(id);
   else reorderSelectedIds.add(id);
-  renderFramePage();
+  renderReorderGrid();
+}
+
+function selectAllCustomInReorder(){
+  getVisibleFrames().forEach(f=>{if(!f.builtInIdx)reorderSelectedIds.add(f.id);});
+  renderReorderGrid();
 }
 
 function clearReorderSelection(){
   reorderSelectedIds.clear();
-  renderFramePage();
+  renderReorderGrid();
 }
 
 function syncReorderBatchBar(visibleFrames){
-  const bar=document.getElementById('reorderBatchBar');
-  if(!bar)return;
-  bar.classList.toggle('open',reorderMode);
-  if(!reorderMode)return;
   const visibleIds=new Set((visibleFrames||getVisibleFrames()).map(f=>f.id));
   const count=[...reorderSelectedIds].filter(id=>visibleIds.has(id)).length;
   const lbl=document.getElementById('reorderSelCount');
-  if(lbl)lbl.innerText=count>0?`已選 ${count} 款（可用下方按鈕或拖曳一起移動）`:'點擊相框可多選，或直接拖曳／點 ◀ ▶ 移動';
-  ['batchTopBtn','batchPrevBtn','batchNextBtn','batchEndBtn','batchClearBtn'].forEach(bid=>{
+  if(lbl)lbl.innerText=`已選 ${count} 款`;
+  ['batchTopBtn','batchPrevBtn','batchNextBtn','batchEndBtn','batchClearBtn','batchPosBtn'].forEach(bid=>{
     const el=document.getElementById(bid);
     if(el)el.disabled=(count===0);
   });
 }
 
 function toggleReorderMode(){
-  reorderMode=!reorderMode;
-  if(!reorderMode)reorderSelectedIds.clear();
+  if(reorderMode){
+    closeReorderModal();
+    return;
+  }
+  reorderMode=true;
+  reorderSelectedIds.clear();
+  document.getElementById('reorderModeBtn').classList.add('active');
+  document.getElementById('reorderModal').style.display='flex';
+  renderReorderGrid();
+}
+
+function closeReorderModal(){
+  reorderMode=false;
+  reorderSelectedIds.clear();
   const btn=document.getElementById('reorderModeBtn');
-  const rst=document.getElementById('resetOrderBtn');
-  btn.classList.toggle('active',reorderMode);
-  btn.innerText=reorderMode?'✓ 完成調整':'⇅ 調整順序';
-  rst.style.display=reorderMode?'inline-block':'none';
+  if(btn){btn.classList.remove('active');btn.innerText='⇅ 調整順序';}
+  const modal=document.getElementById('reorderModal');
+  if(modal)modal.style.display='none';
   renderFramePage();
+}
+
+function moveSelectedFramesToPosInput(){
+  const input=document.getElementById('reorderTargetPos');
+  const visible=getVisibleFrames();
+  const pos=Math.max(1,Math.min(visible.length,parseInt(input?input.value:1,10)||1));
+  const unselected=visible.filter(f=>!reorderSelectedIds.has(f.id));
+  if(!unselected.length)return;
+  const targetIdx=Math.min(unselected.length,pos-1);
+  if(targetIdx>=unselected.length){
+    moveSelectedFramesToVisibleAnchor(unselected[unselected.length-1],true);
+  }else{
+    moveSelectedFramesToVisibleAnchor(unselected[targetIdx],false);
+  }
 }
 
 function saveFrameOrder(){
@@ -1987,7 +2112,8 @@ function moveSelectedFramesToVisibleAnchor(anchorItem,insertAfter){
   const firstNewIdx=newVisible.findIndex(f=>f.id===moving[0].id);
   if(firstNewIdx>=0)currentPage=Math.floor(firstNewIdx/PAGE_SIZE)+1;
   saveFrameOrder();
-  renderFramePage();
+  if(reorderMode)renderReorderGrid();
+  else renderFramePage();
 }
 
 function moveSelectedFrames(delta){
@@ -2041,7 +2167,8 @@ function moveFrameItem(id,delta){
   [frameList[idx],frameList[target]]=[frameList[target],frameList[idx]];
   if(id===selectedFrameId)currentPage=Math.floor(vTarget/PAGE_SIZE)+1;
   saveFrameOrder();
-  renderFramePage();
+  if(reorderMode)renderReorderGrid();
+  else renderFramePage();
 }
 
 function moveFrameToIndex(fromVisIdx,toVisIdx){
@@ -2062,7 +2189,8 @@ function moveFrameToIndex(fromVisIdx,toVisIdx){
   frameList.splice(insertAt,0,moved);
   if(moved.id===selectedFrameId)currentPage=Math.floor(toVisIdx/PAGE_SIZE)+1;
   saveFrameOrder();
-  renderFramePage();
+  if(reorderMode)renderReorderGrid();
+  else renderFramePage();
 }
 
 function resetFrameOrder(){
@@ -2080,7 +2208,8 @@ function resetFrameOrder(){
   DEFAULT_FRAME_ORDER.forEach(i=>{if(builtInMap.has(i))frameList.push(builtInMap.get(i));});
   customItems.forEach(item=>frameList.push(item));
   currentPage=1;
-  renderFramePage();
+  if(reorderMode)renderReorderGrid();
+  else renderFramePage();
 }
 
 function syncFrameDates(force=false){
@@ -4481,11 +4610,11 @@ function initPhoneCamSenderMode(roomId){
 document.addEventListener('keydown',(e)=>{
   const tag=e.target&&e.target.tagName;
   if(e.key==='Escape'){
-    closeQrModal();closeDeleteModal();closeRemoteModal();closePhoneCamModal();
+    closeQrModal();closeDeleteModal();closeRemoteModal();closePhoneCamModal();closeReorderModal();
     return;
   }
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
-  const anyModalOpen=['qrModal','deleteFrameModal','remoteModal','phoneCamModal'].some(id=>{
+  const anyModalOpen=['qrModal','deleteFrameModal','remoteModal','phoneCamModal','reorderModal'].some(id=>{
     const el=document.getElementById(id);
     return el&&el.style.display==='flex';
   });
