@@ -1947,6 +1947,7 @@ function toggleReorderMode(){
 function closeReorderModal(){
   reorderMode=false;
   reorderSelectedIds.clear();
+  flushCloudOrderSync();
   const btn=document.getElementById('reorderModeBtn');
   if(btn){btn.classList.remove('active');btn.innerText='⇅ 調整順序';}
   const modal=document.getElementById('reorderModal');
@@ -1968,12 +1969,38 @@ function moveSelectedFramesToPosInput(){
   }
 }
 
-function saveFrameOrder(){
+let cloudOrderSyncTimer=null,pendingCloudOrder=null;
+async function pushFrameOrderToGas(orderArr){
+  if(!GAS_URL||!Array.isArray(orderArr))return;
+  try{
+    await fetch(GAS_URL,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"saveOrder",order:orderArr})
+    });
+  }catch(_){}
+}
+function flushCloudOrderSync(){
+  if(cloudOrderSyncTimer){clearTimeout(cloudOrderSyncTimer);cloudOrderSyncTimer=null;}
+  if(pendingCloudOrder){
+    const arr=pendingCloudOrder;
+    pendingCloudOrder=null;
+    pushFrameOrderToGas(arr);
+  }
+}
+function saveFrameOrder(immediateCloud=false){
   try{
     const order=frameList.filter(f=>f.builtInIdx).map(f=>f.builtInIdx);
     localStorage.setItem(FRAME_ORDER_STORAGE_KEY,JSON.stringify(order));
     const fullOrder=frameList.map(f=>f.id);
     localStorage.setItem(FRAME_FULL_ORDER_STORAGE_KEY,JSON.stringify(fullOrder));
+    pendingCloudOrder=fullOrder;
+    if(cloudOrderSyncTimer){clearTimeout(cloudOrderSyncTimer);cloudOrderSyncTimer=null;}
+    if(immediateCloud){
+      flushCloudOrderSync();
+    }else{
+      cloudOrderSyncTimer=setTimeout(flushCloudOrderSync,650);
+    }
   }catch(_){}
 }
 
@@ -2207,6 +2234,7 @@ function resetFrameOrder(){
   frameList.length=0;
   DEFAULT_FRAME_ORDER.forEach(i=>{if(builtInMap.has(i))frameList.push(builtInMap.get(i));});
   customItems.forEach(item=>frameList.push(item));
+  saveFrameOrder(true);
   currentPage=1;
   if(reorderMode)renderReorderGrid();
   else renderFramePage();
@@ -2382,13 +2410,17 @@ async function syncCustomFramesFromCloud(manual=false){
           cloudChanged=true;
         }
       }
+      if(Array.isArray(data.order)&&data.order.length){
+        try{localStorage.setItem(FRAME_FULL_ORDER_STORAGE_KEY,JSON.stringify(data.order));}catch(_){}
+        if(applySavedFullOrder())cloudChanged=true;
+      }
       if(cloudChanged){
         applySavedFullOrder();
         if(!frameList.some(f=>f.id===selectedFrameId)&&frameList.length)selectFrameItem(frameList[0]);
         else renderFramePage();
-        if(lbl&&manual)lbl.innerText=`☁️ 已同步 ${data.frames.length} 款雲端模板！`;
+        if(lbl&&manual)lbl.innerText=`☁️ 已同步 ${data.frames.length} 款雲端模板與順序！`;
       }else if(lbl&&manual){
-        lbl.innerText=`✅ 雲端模板已是最新（共 ${data.frames.length} 款）`;
+        lbl.innerText=`✅ 雲端模板與順序已是最新（共 ${data.frames.length} 款）`;
       }
     }else if(lbl&&manual){
       lbl.innerText='⚠️ GAS 後端尚未開啟 listFrames 同步功能';
