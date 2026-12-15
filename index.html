@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous" defer></script>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{margin:0;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 0%,rgba(255,217,61,.22),transparent 55%),linear-gradient(165deg,#1b1638 0%,#2c225a 55%,#16102c 100%);color:#fff;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;overflow:hidden}
@@ -229,6 +230,7 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
     <button class="download-inline-btn" onclick="downloadSelectedFrame()">⬇ 下載此模板</button>
     <button id="reorderModeBtn" class="reorder-inline-btn" onclick="toggleReorderMode()">⇅ 調整順序</button>
     <button id="resetOrderBtn" class="reorder-inline-btn" onclick="resetFrameOrder()" style="display:none">↺ 預設順序</button>
+    <button id="syncFramesBtn" class="download-inline-btn" onclick="syncCustomFramesFromCloud(true)">☁️ 同步模板</button>
   </div>
   <div class="select-footer">
     <div id="selectedLabel">目前選擇：榮譽證書・藍金</div>
@@ -244,7 +246,7 @@ body.landscape-mode .frame-card img,body.landscape-mode .upload-card{aspect-rati
       <div class="booth-container">
         <video id="video" autoplay playsinline muted></video>
         <canvas id="previewCanvas"></canvas>
-        <img id="frameOverlay" src="">
+        <img id="frameOverlay" src="" crossorigin="anonymous">
         <img id="resultImage" src="">
         <div id="splitCompareOverlay">
           <div class="split-line" id="splitLine" style="left:50%"><div class="split-handle">⇄</div></div>
@@ -444,7 +446,7 @@ if(!CanvasRenderingContext2D.prototype.roundRect){
     this.moveTo(x+rad,y);this.arcTo(x+w,y,x+w,y+h,rad);this.arcTo(x+w,y+h,x,y+h,rad);this.arcTo(x,y+h,x,y,rad);this.arcTo(x,y,x+w,y,rad);this.closePath();return this;
   };
 }
-const GAS_URL="https://script.google.com/macros/s/AKfycbxBm9-ePFK_sbrsHE4lbf--2ysMlRRg7vtM1eH84inpERN7nWCpYSkY6pTRTcNfytgV/exec";
+const GAS_URL="https://script.google.com/macros/s/AKfycbz-R1zHGIfZrb7fypHdeQgiNG__fLMhPJpCxuuKdpkTIIehoNb7aHmADVzW6LgVxvAPdQ/exec";
 const video=document.getElementById('video'),canvas=document.getElementById('canvas'),frameOverlay=document.getElementById('frameOverlay'),resultImage=document.getElementById('resultImage'),countdownEl=document.getElementById('countdown'),statusText=document.getElementById('statusText'),selectorContainer=document.getElementById('frameSelector'),camOverlay=document.getElementById('startCamOverlay');
 
 function drawStar(ctx,cx,cy,r,color,rot=0){
@@ -649,7 +651,6 @@ function drawChristmasTree(ctx,cx,cy,scale=1,rot=0){
   // 樹幹
   ctx.fillStyle="#78350F";ctx.beginPath();ctx.roundRect(-16,62,32,38,5);ctx.fill();
   // 三層松葉
-  const layers=[[-72,70,66,0],["-58",22,52,-46],["-42",-22,38,-82]];
   [[-74,68,0],[ -58,28,-42],[-42,-10,-78]].forEach(([wLeaf,yBot,yTop],idx)=>{
     ctx.fillStyle=idx===0?"#15803D":(idx===1?"#16A34A":"#22C55E");
     ctx.strokeStyle="#052E16";ctx.lineWidth=3;ctx.lineJoin="round";
@@ -697,8 +698,7 @@ function drawReindeer(ctx,cx,cy,scale=1,rot=0){
   ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(scale,scale);
   // 鹿角
   ctx.strokeStyle="#92400E";ctx.lineWidth=7;ctx.lineCap="round";ctx.lineJoin="round";
-  [[-1],[-1]].forEach((_,idx)=>{
-    const sx=idx===0?-1:1;
+  [-1,1].forEach((sx)=>{
     ctx.beginPath();ctx.moveTo(sx*18,-44);ctx.lineTo(sx*34,-82);ctx.moveTo(sx*26,-62);ctx.lineTo(sx*46,-68);ctx.moveTo(sx*30,-72);ctx.lineTo(sx*20,-88);ctx.stroke();
   });
   // 耳朵
@@ -816,9 +816,10 @@ function drawLanternWithCtx(ctx,cx,cy,scale=1,bodyCol="#EF4444",goldCol="#FACC15
 }
 
 let photoOrientation='portrait';
-function makeLandscapeFrame(i){
-  const c=document.createElement('canvas');c.width=1200;c.height=900;
+function makeLandscapeFrameCanvas(i,scale=1){
+  const c=document.createElement('canvas');c.width=Math.round(1200*scale);c.height=Math.round(900*scale);
   const ctx=c.getContext('2d'),w=1200,h=900;
+  if(scale!==1)ctx.scale(scale,scale);
   const themes={
     1:{bg:"#5D9CEC",accent:"#FFD93D",sub:"#1B477D",title:"🏆 閩南語闖關｜榮譽證書",tag:"過關成功！",scenic:false},
     2:{bg:"#F08A9D",accent:"#FEF58E",sub:"#3B265E",title:"🏆 台語小高手｜榮譽證書",tag:"闖關過關！",scenic:false},
@@ -1003,13 +1004,15 @@ function makeLandscapeFrame(i){
     drawLanternWithCtx(ctx,w-102,778,0.9,"#F59E0B","#FEF08A");
     drawTangyuanBowlWithCtx(ctx,w-184,826,0.82,"#DC2626","#FACC15");
   }
-  return c.toDataURL('image/png');
+  return c;
 }
+function makeLandscapeFrame(i,scale=1){return makeLandscapeFrameCanvas(i,scale).toDataURL('image/png');}
 
-function makeFrame(i){
-  if(photoOrientation==='landscape')return makeLandscapeFrame(i);
-  const c=document.createElement('canvas');c.width=900;c.height=1200;
+function makeFrameCanvas(i,scale=1){
+  if(photoOrientation==='landscape')return makeLandscapeFrameCanvas(i,scale);
+  const c=document.createElement('canvas');c.width=Math.round(900*scale);c.height=Math.round(1200*scale);
   const ctx=c.getContext('2d'),w=900,h=1200;
+  if(scale!==1)ctx.scale(scale,scale);
   if(i===1){
     // 款式 1：經典榮譽藍金（閩南語闖關 榮譽證書）
     ctx.fillStyle="#5D9CEC";ctx.fillRect(0,0,w,h);
@@ -1618,8 +1621,9 @@ function makeFrame(i){
     ctx.fillStyle="#DB2777";ctx.font="bold 24px 'PingFang TC','Microsoft JhengHei',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText("吃甜湯圓・事事圓滿｜"+getTodayDateStr(),w/2,1116);ctx.restore();
   }
-  return c.toDataURL('image/png');
+  return c;
 }
+function makeFrame(i,scale=1){return makeFrameCanvas(i,scale).toDataURL('image/png');}
 
 let lastRenderedDate=getTodayDateStr(),activeBuiltInIndex=1,selectedFrameId="f1",currentPage=1;
 const PAGE_SIZE=4;
@@ -1641,10 +1645,23 @@ function scrollSelectedCardIntoView(smooth=true){
   }
 }
 
+function getFrameThumbUrl(item){
+  if(!item)return '';
+  if(!item.builtInIdx)return item.url;
+  if(!item.thumbUrl)item.thumbUrl=makeFrame(item.builtInIdx,1/3);
+  return item.thumbUrl;
+}
+function getFrameFullUrl(item){
+  if(!item)return '';
+  if(!item.builtInIdx)return item.url;
+  if(!item.url)item.url=makeFrame(item.builtInIdx,1);
+  return item.url;
+}
+
 function selectFrameItem(item){
   selectedFrameId=item.id;
   activeBuiltInIndex=item.builtInIdx||0;
-  frameOverlay.src=item.url;
+  frameOverlay.src=getFrameFullUrl(item);
   document.getElementById('selectedLabel').innerText="目前選擇："+item.name;
   renderFramePage();
   requestAnimationFrame(()=>scrollSelectedCardIntoView(true));
@@ -1675,7 +1692,7 @@ function renderFramePage(){
     const btn=document.createElement('div');
     btn.className='frame-card'+(item.id===selectedFrameId?' active':'')+(reorderMode?' reordering':'');
     btn.title=item.name;
-    const img=document.createElement('img');img.src=item.url;btn.appendChild(img);
+    const img=document.createElement('img');img.src=getFrameThumbUrl(item);btn.appendChild(img);
     const dl=document.createElement('button');dl.type='button';dl.className='frame-dl-btn';dl.title='下載此模板';dl.innerText='⬇';dl.onclick=(ev)=>{ev.stopPropagation();downloadFrameItem(item);};btn.appendChild(dl);
     const del=document.createElement('button');del.type='button';del.className='frame-del-btn';del.title='刪除此模板';del.innerText='✕';del.onclick=(ev)=>{ev.stopPropagation();openDeleteModal(item);};btn.appendChild(del);
     if(reorderMode){
@@ -1739,13 +1756,15 @@ function changePage(delta){
 }
 
 function downloadFrameItem(item){
-  if(!item||!item.url)return;
+  if(!item)return;
+  const url=getFrameFullUrl(item);
+  if(!url)return;
   let ext='png';
-  if(item.url.startsWith('data:image/webp'))ext='webp';
-  else if(item.url.startsWith('data:image/jpeg'))ext='jpg';
+  if(url.startsWith('data:image/webp'))ext='webp';
+  else if(url.startsWith('data:image/jpeg'))ext='jpg';
   const safeName=(item.name||'模板').replace(/[\\/:*?"<>|]/g,'_').trim();
   const a=document.createElement('a');
-  a.href=item.url;
+  a.href=url;
   a.download=`${safeName}.${ext}`;
   document.body.appendChild(a);
   a.click();
@@ -1839,6 +1858,7 @@ function confirmDeleteFrame(){
   if(idx>=0){
     const [removed]=frameList.splice(idx,1);
     if(removed.builtInIdx)saveDeletedFrame(removed.builtInIdx);
+    else deleteCustomFrameEverywhere(removed.id);
     saveFrameOrder();
     if(removed.id===selectedFrameId||!frameList.some(f=>f.id===selectedFrameId)){
       const nextItem=frameList[Math.min(idx,frameList.length-1)];
@@ -1904,22 +1924,186 @@ function syncFrameDates(force=false){
   lastRenderedDate=today;
   frameList.forEach(item=>{
     if(item.builtInIdx){
-      item.url=makeFrame(item.builtInIdx);
-      if(item.id===selectedFrameId)frameOverlay.src=item.url;
+      item.url="";
+      item.thumbUrl="";
+      if(item.id===selectedFrameId)frameOverlay.src=getFrameFullUrl(item);
     }
   });
   renderFramePage();
 }
 
+/* ===== 自訂模板跨裝置雲端同步（Cloudinary + GAS）與本機 IndexedDB 快取 ===== */
+const IDB_DB_NAME='photobooth_custom_db_v1';
+const IDB_STORE_FRAMES='custom_frames';
+
+function openCustomFrameDb(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(new Error('No IndexedDB'));return;}
+    const req=indexedDB.open(IDB_DB_NAME,1);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains(IDB_STORE_FRAMES)){
+        db.createObjectStore(IDB_STORE_FRAMES,{keyPath:'id'});
+      }
+    };
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+
+async function idbPutCustomFrame(item){
+  try{
+    const db=await openCustomFrameDb();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(IDB_STORE_FRAMES,'readwrite');
+      tx.objectStore(IDB_STORE_FRAMES).put({id:item.id,name:item.name,url:item.url,createdAt:item.createdAt||Date.now()});
+      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
+    });
+  }catch(_){}
+}
+
+async function idbDeleteCustomFrame(id){
+  try{
+    const db=await openCustomFrameDb();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(IDB_STORE_FRAMES,'readwrite');
+      tx.objectStore(IDB_STORE_FRAMES).delete(id);
+      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
+    });
+  }catch(_){}
+}
+
+async function idbGetAllCustomFrames(){
+  try{
+    const db=await openCustomFrameDb();
+    return await new Promise((res,rej)=>{
+      const tx=db.transaction(IDB_STORE_FRAMES,'readonly');
+      const req=tx.objectStore(IDB_STORE_FRAMES).getAll();
+      req.onsuccess=()=>res(req.result||[]);
+      req.onerror=()=>rej(req.error);
+    });
+  }catch(_){return [];}
+}
+
+async function uploadCustomFrameImageToCloudinary(dataUrl){
+  const fd=new FormData();
+  fd.append("file",dataUrl);
+  fd.append("upload_preset",UPLOAD_PRESET);
+  const api="https://api.cloudinary.com/v1_1/"+CLOUD_NAME+"/image/upload";
+  const res=await fetch(api,{method:"POST",body:fd});
+  const data=await res.json();
+  if(!data.secure_url)throw new Error(data.error?data.error.message:"Cloudinary 上傳失敗");
+  return data.secure_url;
+}
+
+async function saveCustomFrameToGas(frameObj){
+  if(!GAS_URL)return false;
+  const res=await fetch(GAS_URL,{
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({action:"saveFrame",frame:frameObj})
+  });
+  const data=await res.json();
+  return !!(data&&data.ok);
+}
+
+async function deleteCustomFrameEverywhere(id){
+  idbDeleteCustomFrame(id);
+  if(!GAS_URL)return;
+  try{
+    await fetch(GAS_URL,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"deleteFrame",id})
+    });
+  }catch(_){}
+}
+
+async function syncCustomFramesFromCloud(manual=false){
+  const lbl=document.getElementById('selectedLabel');
+  const syncBtn=document.getElementById('syncFramesBtn');
+  if(syncBtn){syncBtn.disabled=true;syncBtn.innerText='⏳ 同步中...';}
+  try{
+    // 1. 先載入本機 IndexedDB 快取（首次啟動時）
+    const cached=await idbGetAllCustomFrames();
+    let changed=false;
+    cached.forEach(c=>{
+      if(c&&c.id&&c.url&&!frameList.some(f=>f.id===c.id)){
+        frameList.push({id:c.id,name:c.name||'自訂模板',url:c.url,builtInIdx:0,createdAt:c.createdAt||0});
+        changed=true;
+      }
+    });
+    if(changed)renderFramePage();
+
+    // 2. 向 GAS 雲端讀取所有跨裝置共享模板
+    if(!GAS_URL)return;
+    const res=await fetch(GAS_URL+(GAS_URL.includes('?')?'&':'?')+'action=listFrames&_t='+Date.now());
+    const data=await res.json();
+    if(data&&Array.isArray(data.frames)){
+      let cloudChanged=false;
+      for(const cf of data.frames){
+        if(!cf||!cf.id||!cf.url)continue;
+        const existing=frameList.find(f=>f.id===cf.id);
+        if(!existing){
+          const item={id:cf.id,name:cf.name||'雲端模板',url:cf.url,builtInIdx:0,createdAt:cf.createdAt||Date.now()};
+          frameList.push(item);
+          idbPutCustomFrame(item);
+          cloudChanged=true;
+        }else if(existing.url!==cf.url){
+          existing.url=cf.url;
+          idbPutCustomFrame(existing);
+          cloudChanged=true;
+        }
+      }
+      const cloudIds=new Set(data.frames.map(cf=>cf&&cf.id).filter(Boolean));
+      for(let k=frameList.length-1;k>=0;k--){
+        const f=frameList[k];
+        if(!f.builtInIdx&&typeof f.url==='string'&&f.url.startsWith('https://')&&!cloudIds.has(f.id)){
+          frameList.splice(k,1);
+          idbDeleteCustomFrame(f.id);
+          cloudChanged=true;
+        }
+      }
+      if(cloudChanged){
+        if(!frameList.some(f=>f.id===selectedFrameId)&&frameList.length)selectFrameItem(frameList[0]);
+        else renderFramePage();
+        if(lbl&&manual)lbl.innerText=`☁️ 已同步 ${data.frames.length} 款雲端模板！`;
+      }else if(lbl&&manual){
+        lbl.innerText=`✅ 雲端模板已是最新（共 ${data.frames.length} 款）`;
+      }
+    }else if(lbl&&manual){
+      lbl.innerText='⚠️ GAS 後端尚未開啟 listFrames 同步功能';
+    }
+  }catch(err){
+    if(lbl&&manual)lbl.innerText='⚠️ 雲端模板同步失敗（請確認 GAS 已更新並重新部署）';
+  }finally{
+    if(syncBtn){syncBtn.disabled=false;syncBtn.innerText='☁️ 同步模板';}
+  }
+}
+
 function handleCustomFrames(e){
   const files=e.target.files;if(!files||!files.length)return;
+  const lbl=document.getElementById('selectedLabel');
   Array.from(files).forEach(f=>{
     const r=new FileReader();
-    r.onload=(ev)=>{
-      const item={id:"c_"+Date.now()+"_"+Math.random(),name:f.name,url:ev.target.result,builtInIdx:0};
+    r.onload=async(ev)=>{
+      const localUrl=ev.target.result;
+      const item={id:"c_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),name:f.name,url:localUrl,builtInIdx:0,createdAt:Date.now()};
       frameList.push(item);
       currentPage=Math.ceil(frameList.length/PAGE_SIZE);
       selectFrameItem(item);
+      await idbPutCustomFrame(item);
+      try{
+        if(lbl)lbl.innerText=`⏳ 正在將「${item.name}」同步至雲端...`;
+        const cloudUrl=await uploadCustomFrameImageToCloudinary(localUrl);
+        item.url=cloudUrl;
+        if(selectedFrameId===item.id)frameOverlay.src=cloudUrl;
+        await idbPutCustomFrame(item);
+        const ok=await saveCustomFrameToGas({id:item.id,name:item.name,url:cloudUrl,createdAt:item.createdAt});
+        if(lbl)lbl.innerText=ok?`☁️ 「${item.name}」已同步至雲端（跨裝置可見）`:`⚠️ 「${item.name}」已存本機，但 GAS 尚未支援 saveFrame`;
+      }catch(err){
+        if(lbl)lbl.innerText=`⚠️ 「${item.name}」已存本機，雲端同步失敗`;
+      }
     };
     r.readAsDataURL(f);
   });
@@ -1928,13 +2112,18 @@ function handleCustomFrames(e){
 
 const frameNames=["榮譽證書・藍金","榮譽證書・珊瑚粉","榮譽證書・薄荷綠","榮譽證書・薰衣草","通關・水啦漫畫風","通關・大魔王KO","通關・拍立得台語讚","通關・星空小明星","土庫 68 週年紀念","頒獎台・金榜紅","陽光黃・活力通關","底片膠捲","甜美粉框","VIP 金框","派對霓虹","清新綠框","🎄 聖誕樹禮物派對","⛄ 小雪人禮物村","🦌 麋鹿雪橇平安夜","🎁 聖誕拐杖糖拍立得","❄️ 聖誕夢幻景深・人物融合","✨ 金色星光聖誕樹景深","🧦 暖爐壁爐聖誕夜","🛷 奇幻雪夜極光雪橇","🎀 粉紅甜美雪花派對","🏮 土庫冬至・暖心團圓紅金","🥣 冬至吃湯圓・幸福拍立得","🍊 土庫冬至・金橘圓滿福氣","🌙 冬至團圓夜・湯圓派對","🌸 土庫冬至・粉嫩好運框"];
 const DEFAULT_FRAME_ORDER=[21,22,23,24,25,17,18,19,20,26,27,28,29,30,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const _initParams=new URLSearchParams(window.location.search);
+const isSubClientMode=!!(_initParams.get('cam')||_initParams.get('remote'));
 const frameOrder=loadFrameOrder(DEFAULT_FRAME_ORDER);
-frameOrder.forEach(i=>{
-  frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:makeFrame(i),builtInIdx:i});
-});
-selectFrameItem(frameList[0]);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFrameDates();});
-setInterval(syncFrameDates,30000);
+if(!isSubClientMode){
+  frameOrder.forEach(i=>{
+    frameList.push({id:"f"+i,name:frameNames[i-1]||("樣式 "+i),url:"",thumbUrl:"",builtInIdx:i});
+  });
+  if(frameList.length)selectFrameItem(frameList[0]);
+  syncCustomFramesFromCloud(false);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFrameDates();});
+  setInterval(syncFrameDates,30000);
+}
 
 function getOutputSize(){
   const isHiRes=video&&((video.videoWidth||0)>=2000||(video.videoHeight||0)>=1400);
@@ -1953,6 +2142,7 @@ function setPhotoOrientation(mode){
   const ob=document.getElementById('orientBoothBtn');
   if(ob)ob.innerText=mode==='landscape'?'🖥️ 橫式 (4:3)':'📱 直式 (3:4)';
   Object.keys(bgPresetCache).forEach(k=>delete bgPresetCache[k]);
+  renderBgModes();
   syncFrameDates(true);
   fitSelectGrid();
   fitBoothBox();
@@ -2219,15 +2409,21 @@ const rawPCtx=rawPreviewCanvas.getContext('2d',{willReadFrequently:true});
 function renderBeautyPresets(){
   const box=document.getElementById('beautyPresets');
   if(!box)return;
-  box.innerHTML="";
-  BEAUTY_PRESETS.forEach(p=>{
-    const b=document.createElement('button');
-    b.type="button";
-    b.className="beauty-preset-btn"+(p.id===activePresetId?" active":"");
-    b.innerText=p.name;
-    b.onclick=()=>applyBeautyPreset(p.id);
-    box.appendChild(b);
-  });
+  if(!box.children.length){
+    BEAUTY_PRESETS.forEach(p=>{
+      const b=document.createElement('button');
+      b.type="button";
+      b.dataset.presetId=p.id;
+      b.className="beauty-preset-btn"+(p.id===activePresetId?" active":"");
+      b.innerText=p.name;
+      b.onclick=()=>applyBeautyPreset(p.id);
+      box.appendChild(b);
+    });
+  }else{
+    Array.from(box.children).forEach(b=>{
+      b.classList.toggle('active',b.dataset.presetId===activePresetId);
+    });
+  }
 }
 
 function syncBeautyUI(){
@@ -2477,6 +2673,8 @@ function drawMirroredVideoToCtx(targetCtx,w,h){
 }
 
 function applyBeautyToCanvas(ctx,w,h){
+  const {retouch,whiten,rosy,clarity}=beautyParams;
+  if(retouch<=0.001&&whiten<=0.001&&rosy<=0.001&&clarity<=0.001)return;
   const imgData=ctx.getImageData(0,0,w,h);
   applySkinRetouchToImageData(imgData,w,h,beautyParams,-1);
   ctx.putImageData(imgData,0,0);
@@ -2501,15 +2699,21 @@ let arEngineLabel="待機中";
 function renderArModes(){
   const box=document.getElementById('arModes');
   if(!box)return;
-  box.innerHTML="";
-  AR_MODES.forEach(m=>{
-    const b=document.createElement('button');
-    b.type="button";
-    b.className="beauty-preset-btn"+(m.id===arMode?" active":"");
-    b.innerText=m.name;
-    b.onclick=()=>setArMode(m.id);
-    box.appendChild(b);
-  });
+  if(!box.children.length){
+    AR_MODES.forEach(m=>{
+      const b=document.createElement('button');
+      b.type="button";
+      b.dataset.arId=m.id;
+      b.className="beauty-preset-btn"+(m.id===arMode?" active":"");
+      b.innerText=m.name;
+      b.onclick=()=>setArMode(m.id);
+      box.appendChild(b);
+    });
+  }else{
+    Array.from(box.children).forEach(b=>{
+      b.classList.toggle('active',b.dataset.arId===arMode);
+    });
+  }
 }
 
 function syncArUI(){
@@ -2855,7 +3059,9 @@ function loadSavedCustomBgs(){
 function saveCustomBgs(){
   try{
     localStorage.setItem(BG_CUSTOM_STORAGE_KEY,JSON.stringify(customBgList.map(c=>({id:c.id,name:c.name,url:c.url}))));
-  }catch(_){}
+  }catch(err){
+    console.warn('儲存自訂背景失敗（可能超過 localStorage 容量上限）:',err);
+  }
 }
 
 function saveDeletedBgIds(){
@@ -3064,21 +3270,37 @@ function downloadSelectedBg(){
   downloadBgItem(m);
 }
 
+function compressBgImageToDataUrl(img,maxDim=1600){
+  const iw=img.naturalWidth||img.width||maxDim,ih=img.naturalHeight||img.height||maxDim;
+  const scale=Math.min(1,maxDim/Math.max(iw,ih));
+  const tw=Math.max(1,Math.round(iw*scale)),th=Math.max(1,Math.round(ih*scale));
+  const c=document.createElement('canvas');c.width=tw;c.height=th;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(img,0,0,tw,th);
+  const webp=c.toDataURL('image/webp',0.85);
+  return webp.startsWith('data:image/webp')?webp:c.toDataURL('image/jpeg',0.86);
+}
+
 function handleCustomBgUpload(e){
   const files=Array.from(e.target.files||[]);
   files.forEach(f=>{
     const reader=new FileReader();
     reader.onload=(ev)=>{
-      const url=ev.target.result;
+      const rawUrl=ev.target.result;
       const img=new Image();
       img.onload=()=>{
-        const id="cbg_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
-        const shortName=f.name.replace(/\.[^.]+$/,"").slice(0,8)||"自訂背景";
-        customBgList.push({id,name:shortName,img,url});
-        saveCustomBgs();
-        setBgMode(id);
+        const compressedUrl=compressBgImageToDataUrl(img,1600);
+        const finalImg=new Image();
+        finalImg.onload=()=>{
+          const id="cbg_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+          const shortName=f.name.replace(/\.[^.]+$/,"").slice(0,8)||"自訂背景";
+          customBgList.push({id,name:shortName,img:finalImg,url:compressedUrl});
+          saveCustomBgs();
+          setBgMode(id);
+        };
+        finalImg.src=compressedUrl;
       };
-      img.src=url;
+      img.src=rawUrl;
     };
     reader.readAsDataURL(f);
   });
@@ -3226,15 +3448,17 @@ function startPreviewLoop(){
     if(resultImage.style.display!=='block'&&video.readyState>=2&&ts-lastPreviewTime>=32){
       lastPreviewTime=ts;
       drawMirroredVideoToCtx(rawPCtx,pw,ph);
-      const imgData=rawPCtx.getImageData(0,0,pw,ph);
+      const needsBeauty=beautyParams.retouch>0.001||beautyParams.whiten>0.001||beautyParams.rosy>0.001||beautyParams.clarity>0.001;
+      const needsFallbackFace=!isCapturingPhoto&&arMode!=="off"&&!mpFaceDetector&&(ts-lastMpDetectTime>=85);
+      const imgData=(needsBeauty||needsFallbackFace)?rawPCtx.getImageData(0,0,pw,ph):null;
 
       // 非同步臉部偵測（MediaPipe 優先，離線自動切換膚色叢集追蹤）
       if(!isCapturingPhoto&&arMode!=="off"&&ts-lastMpDetectTime>=85){
         lastMpDetectTime=ts;
         if(mpFaceDetector&&!mpBusy){
           mpBusy=true;
-          mpFaceDetector.send({image:rawPreviewCanvas}).catch(()=>{mpBusy=false;detectFacesFallback(imgData,pw,ph);});
-        }else if(!mpFaceDetector){
+          mpFaceDetector.send({image:rawPreviewCanvas}).catch(()=>{mpBusy=false;detectFacesFallback(rawPCtx.getImageData(0,0,pw,ph),pw,ph);});
+        }else if(!mpFaceDetector&&imgData){
           detectFacesFallback(imgData,pw,ph);
         }
       }
@@ -3249,15 +3473,23 @@ function startPreviewLoop(){
       }
 
       const splitX=splitCompareEnabled?Math.round(pw*splitRatio):-1;
-      applySkinRetouchToImageData(imgData,pw,ph,beautyParams,splitX);
+      if(needsBeauty&&imgData){
+        applySkinRetouchToImageData(imgData,pw,ph,beautyParams,splitX);
+      }
       if(bgMode!=="off"&&segReady){
-        if(bgPersonCanvas.width!==pw||bgPersonCanvas.height!==ph){
-          bgPersonCanvas.width=pw;bgPersonCanvas.height=ph;
+        if(needsBeauty&&imgData){
+          if(bgPersonCanvas.width!==pw||bgPersonCanvas.height!==ph){
+            bgPersonCanvas.width=pw;bgPersonCanvas.height=ph;
+          }
+          bgPersonCtx.putImageData(imgData,0,0);
+          compositeVirtualBackground(pCtx,pw,ph,bgPersonCanvas,bgMaskCanvas,rawPreviewCanvas);
+        }else{
+          compositeVirtualBackground(pCtx,pw,ph,rawPreviewCanvas,bgMaskCanvas,rawPreviewCanvas);
         }
-        bgPersonCtx.putImageData(imgData,0,0);
-        compositeVirtualBackground(pCtx,pw,ph,bgPersonCanvas,bgMaskCanvas,rawPreviewCanvas);
-      }else{
+      }else if(needsBeauty&&imgData){
         pCtx.putImageData(imgData,0,0);
+      }else{
+        pCtx.drawImage(rawPreviewCanvas,0,0,pw,ph);
       }
       drawARShowOnCanvas(pCtx,pw,ph,splitX);
     }
@@ -3341,6 +3573,8 @@ async function takePhoto(){
   toggleArPanel(false);
   toggleBgPanel(false);
   document.getElementById('splitCompareOverlay').style.display='none';
+  statusText.innerText="⏳ 正在合成高畫質照片，請稍候...";
+  await new Promise(r=>requestAnimationFrame(r));
   const {w,h}=getOutputSize();canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   isCapturingPhoto=true;
@@ -3364,7 +3598,13 @@ async function takePhoto(){
   }finally{
     isCapturingPhoto=false;
   }
-  ctx.drawImage(frameOverlay,0,0,w,h);
+  const selectedItem=frameList.find(f=>f.id===selectedFrameId);
+  const baseW=photoOrientation==='landscape'?1200:900;
+  if(selectedItem&&selectedItem.builtInIdx&&w>baseW){
+    ctx.drawImage(makeFrameCanvas(selectedItem.builtInIdx,w/baseW),0,0,w,h);
+  }else{
+    ctx.drawImage(frameOverlay,0,0,w,h);
+  }
   const d=canvas.toDataURL('image/jpeg',0.94);resultImage.src=d;resultImage.style.display='block';
   document.getElementById('snapBtn').style.display='none';document.getElementById('timerGroup').style.display='none';document.getElementById('beautyBtn').style.display='none';document.getElementById('arBtn').style.display='none';document.getElementById('bgBtn').style.display='none';document.getElementById('orientBoothBtn').style.display='none';document.getElementById('remoteBtn').style.display='none';document.getElementById('phoneCamBtn').style.display='none';document.getElementById('mirrorToggleBtn').style.display='none';document.getElementById('switchLocalCamBtn').style.display='none';document.getElementById('retakeBtn').style.display='inline-block';document.getElementById('downloadBtn').style.display='inline-block';
   publishHostAck({status:'done'});
@@ -3398,6 +3638,24 @@ function backupToDrive(b64){
   }).catch(()=>{});
 }
 
+function createQrImgElement(dataStr,size=200){
+  const qImg=document.createElement('img');
+  qImg.style.width=size+'px';
+  qImg.style.height=size+'px';
+  qImg.alt='QR Code';
+  if(typeof window.qrcode==='function'){
+    try{
+      const qr=window.qrcode(0,'M');
+      qr.addData(dataStr);
+      qr.make();
+      qImg.src=qr.createDataURL(6,4);
+      return qImg;
+    }catch(_){}
+  }
+  qImg.src='https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+'&data='+encodeURIComponent(dataStr);
+  return qImg;
+}
+
 async function uploadToCloud(b64){
   const retryBtn=document.getElementById('retryQrBtn');
   if(retryBtn)retryBtn.style.display='none';
@@ -3409,9 +3667,7 @@ async function uploadToCloud(b64){
     const res=await fetch(api,{method:"POST",body:fd});const data=await res.json();
     if(data.secure_url){
       statusText.innerText="✅ 照片準備完成！請點擊下方按鈕掃碼";document.getElementById('qrBtn').style.display='inline-block';
-      const qrSrc=[p+"api","qrserver","com"].join(".")+"/v1/create-qr-code/?size=200x200&data="+encodeURIComponent(data.secure_url);
-      const qImg=document.createElement("img");qImg.src=qrSrc;qImg.style.width="200px";qImg.style.height="200px";
-      const qBox=document.getElementById("qrcode");qBox.innerHTML="";qBox.appendChild(qImg);
+      const qBox=document.getElementById("qrcode");qBox.innerHTML="";qBox.appendChild(createQrImgElement(data.secure_url,200));
       publishHostAck({status:'photo_url',url:data.secure_url});
       openQrModal();return;
     }
@@ -3507,10 +3763,7 @@ function openRemoteModal(){
   document.getElementById('remoteFileWarn').style.display=(window.location.protocol==='file:')?'block':'none';
   const qrBox=document.getElementById('remoteQrCode');
   qrBox.innerHTML='';
-  const qImg=document.createElement('img');
-  qImg.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(remoteUrl);
-  qImg.style.width='200px';qImg.style.height='200px';
-  qrBox.appendChild(qImg);
+  qrBox.appendChild(createQrImgElement(remoteUrl,200));
   document.getElementById('remoteModal').style.display='flex';
   connectHostMqtt();
 }
@@ -3787,10 +4040,7 @@ function openPhoneCamModal(){
   document.getElementById('phoneCamFileWarn').style.display=(window.location.protocol==='file:')?'block':'none';
   const qrBox=document.getElementById('phoneCamQrCode');
   qrBox.innerHTML='';
-  const qImg=document.createElement('img');
-  qImg.src='https://api.qrserver.com/v1/create-qr-code/?size=210x210&data='+encodeURIComponent(url);
-  qImg.style.width='210px';qImg.style.height='210px';
-  qrBox.appendChild(qImg);
+  qrBox.appendChild(createQrImgElement(url,210));
   document.getElementById('phoneCamModal').style.display='flex';
   connectHostCamSignaling();
 }
