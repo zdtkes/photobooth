@@ -22,7 +22,8 @@ h1{margin:2px 0;font-size:clamp(18px,3.2vw,26px);letter-spacing:2px;color:#ffd93
 .frame-grid{flex:1;width:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:4px 2px 6px;align-content:start}
 .frame-grid.mobile-carousel{display:flex;flex-direction:row;align-items:center;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:6px 12vw;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .frame-grid.mobile-carousel::-webkit-scrollbar{display:none}
-.frame-grid.mobile-carousel .frame-card{flex:0 0 var(--mobile-card-w,72vw);scroll-snap-align:center;border-width:2.5px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.frame-grid.mobile-carousel .frame-card{flex:0 0 var(--mobile-card-w,72vw);max-height:100%;scroll-snap-align:center;border-width:2.5px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.frame-grid.mobile-carousel .frame-card img{flex:1;min-height:0}
 .frame-grid.mobile-carousel .frame-card .card-label{font-size:14px;padding:8px 8px}
 .frame-grid.mobile-carousel .frame-card.active::after{font-size:12px;padding:3px 9px;top:8px;right:8px}
 @media(max-width:639px) and (orientation:portrait){
@@ -2795,23 +2796,27 @@ function togglePhotoOrientation(){
 function fitSelectGrid(){
   const grid=document.getElementById('frameSelector');
   if(!grid||grid.offsetParent===null)return;
+  const cs=getComputedStyle(grid);
+  const padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+  const padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
   const ratio=photoOrientation==='landscape'?(4/3):(3/4);
   if(isMobileCarousel()){
     grid.style.gridTemplateColumns='';
     grid.style.justifyContent='';
-    const lblH=34;
+    const lblH=42;
     const maxW=grid.clientWidth*0.78;
-    const maxH=(grid.clientHeight-16-lblH)*ratio;
-    const cardW=Math.max(150,Math.floor(Math.min(maxW,maxH)));
+    const availImgH=Math.max(90,grid.clientHeight-padY-lblH-4);
+    const maxH=availImgH*ratio;
+    const cardW=Math.max(80,Math.floor(Math.min(maxW,maxH)));
     grid.style.setProperty('--mobile-card-w',cardW+'px');
     return;
   }
   const cols=(window.innerWidth>=640||(window.innerWidth>window.innerHeight&&window.innerHeight<=580))?4:2;
   const rows=cols===4?1:2;
-  const gap=10,lblH=28;
-  const maxCardW=(grid.clientWidth-gap*(cols-1)-8)/cols;
-  const maxCardH=(grid.clientHeight-gap*(rows-1)-8)/rows;
-  const cardW=Math.min(maxCardW,(maxCardH-lblH)*ratio);
+  const gap=parseFloat(cs.gap)||10,lblH=34;
+  const maxCardW=(grid.clientWidth-padX-gap*(cols-1)-4)/cols;
+  const maxCardH=(grid.clientHeight-padY-gap*(rows-1)-4)/rows;
+  const cardW=Math.min(maxCardW,Math.max(60,maxCardH-lblH)*ratio);
   if(cardW>40){
     grid.style.gridTemplateColumns=`repeat(${cols}, ${Math.floor(cardW)}px)`;
     grid.style.justifyContent='center';
