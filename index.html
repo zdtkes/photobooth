@@ -161,7 +161,7 @@ body.landscape-mode .reorder-card img{aspect-ratio:4/3}
   .select-footer{flex-direction:row;justify-content:space-between;padding:10px 8px 4px}
 }
 /* 橫向螢幕（手機橫放 / iPad 橫放 / 桌機寬窗）：左右並排，保留最大相框高度 */
-@media(orientation:landscape) and (min-width:640px){
+@media(orientation:landscape) and (min-width:500px){
   .booth-main{flex-direction:row;align-items:stretch;justify-content:center;gap:14px;padding:4px 12px}
   .booth-wrapper{height:100%;flex:1.2}
   .bottom-panel{width:268px;max-height:100%;height:auto;align-self:center;flex-shrink:0;justify-content:flex-start;gap:8px;padding:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,217,61,.22);border-radius:18px;overflow-y:auto}
@@ -188,10 +188,23 @@ body.booth-active .bottom-panel{padding-top:4px}
 body.booth-active #statusText{margin:2px 0;font-size:12px}
 body.booth-active .controls{margin-top:4px;gap:7px}
 body.booth-active .controls button{padding:8px 12px;font-size:12.5px}
-@media(orientation:landscape) and (min-width:640px){
+@media(orientation:portrait) and (max-width:639px){
+  body.booth-active.landscape-mode .booth-wrapper{padding:2px 0}
+  body.booth-active.landscape-mode .bottom-panel{max-height:48dvh;padding-top:2px}
+  body.booth-active.landscape-mode .controls{gap:5px;padding:0 4px}
+  body.booth-active.landscape-mode .controls button{padding:6px 10px;font-size:11.5px}
+}
+@media(orientation:landscape) and (min-width:500px){
   body.booth-active .bottom-panel{width:276px;max-height:100%;padding:10px 12px}
 }
-@media(orientation:landscape) and (min-width:900px){
+@media(orientation:landscape) and (max-height:560px){
+  body.booth-active .booth-main{gap:8px;padding:2px 6px}
+  body.booth-active .booth-wrapper{padding:0}
+  body.booth-active .bottom-panel{width:clamp(176px,28vw,224px);padding:6px 8px;gap:5px}
+  body.booth-active .controls{gap:5px}
+  body.booth-active .controls button{padding:6px 8px;font-size:11.5px}
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:561px){
   body.booth-active .bottom-panel{width:300px}
 }
 /* 美肌預設與微調面板 & 變身秀面板 & 虛擬背景面板 */
